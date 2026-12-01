@@ -41,6 +41,9 @@ Personal build of [Agora](https://github.com/newo-ether/Agora) maintained by **k
 
 Releases: <https://github.com/kei9Taed/Agora/releases>
 
+The changes in this fork are written by **DeepSeek V4.1 Flash** acting as the repository's coding agent, reviewed and shipped by **kei9Taed**.
+
+
 ## Screenshots
 
 <table>
