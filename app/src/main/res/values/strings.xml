@@ -110,6 +110,9 @@
     <string name="file_path_unknown">Unknown file</string>
     <string name="markdown_link_file_missing">File not found</string>
     <string name="markdown_link_file_unavailable">Cannot open this file</string>
+    <string name="markdown_link_file_downloading">Downloading file…</string>
+    <string name="markdown_link_file_downloaded">Downloaded</string>
+    <string name="markdown_link_file_too_large">File is larger than 512 MB</string>
     <string name="markdown_link_shared_storage_required">Grant all-files access to open shared storage links</string>
     <string name="markdown_link_no_handler">No app can open this link</string>
     <string name="tool_exit_code">Exit %1$d</string>
@@ -402,7 +405,7 @@
     <string name="about_info">Info</string>
     <string name="about_links">Links</string>
     <string name="about_developer">Developer</string>
-    <string name="about_developer_name">Newo Ether · Solo developer</string>
+    <string name="about_developer_name">kei9Taed · fork of Agora by Newo Ether</string>
     <string name="about_website">Website</string>
     <string name="about_github">GitHub</string>
     <string name="about_issue_tracker">Issue Tracker</string>
@@ -544,6 +547,18 @@
     <string name="cached_partial_failed">Cached %1$d of %2$d. %3$d failed.</string>
     <string name="retry">Retry</string>
     <string name="composer_clear_failed">Message sent, but the draft could not be cleared.</string>
+    <string name="text_preview_truncated">File is too large to preview. Showing the first %1$s characters.</string>
+    <string name="provider_account">Account</string>
+    <string name="provider_account_signed_in">Signed in</string>
+    <string name="provider_account_signed_out">Not signed in</string>
+    <string name="provider_account_info">Account info</string>
+    <string name="provider_account_plan">Plan</string>
+    <string name="provider_account_balance">Topped-up balance</string>
+    <string name="provider_account_bonus_balance">Granted balance</string>
+    <string name="provider_account_waiting">Waiting for the browser…</string>
+    <string name="provider_account_desc">Sign in with your account in the browser. No API key needed.</string>
+    <string name="provider_account_sign_in">Sign in</string>
+    <string name="provider_account_sign_out">Sign out</string>
     <string name="parse_error">Parse error</string>
     <string name="unknown_error">Unknown error</string>
     <string name="could_not_read_file">Could not read file</string>
@@ -641,7 +656,8 @@
     <string name="shell_confirm_setting_desc">Ask before the assistant runs commands or writes files, including on the local Linux sandbox</string>
     <string name="shell_confirm_detail_truncated">Preview truncated; the full content will be written.</string>
     <string name="shell_confirm_notification_channel">Command approval</string>
-    <string name="shell_confirm_notification_desc">Asks you to allow or deny a remote command while Agora is in the background</string>
+    <string name="shell_confirm_notification_desc">Asks you to allow or deny a remote command while Agora is in the background</string>
+
     <string name="ask_user_title">The assistant is asking</string>
     <string name="ask_user_send">Send</string>
     <string name="ask_user_next">Next</string>
@@ -683,7 +699,8 @@
     <string name="context_compact_select_available_model">Select an available model</string>
     <string name="context_compact_prompt_empty">Prompt cannot be empty</string>
     <string name="context_compact_retain_invalid">Enter a valid retained message count</string>
-    <string name="context_usage_messages">~%1$s / %2$s tokens</string>
+    <string name="context_usage_messages">~%1$s / %2$s tokens</string>
+
     <string name="context_part_system">System prompt</string>
     <string name="context_part_tools">Tools</string>
     <string name="context_part_messages">Messages</string>
@@ -906,15 +923,24 @@
     <string name="usage_activity">Activity</string>
     <string name="usage_metric_tokens">Tokens</string>
     <string name="usage_metric_requests">Requests</string>
-    <string name="usage_day_tokens">%1$s · %2$s tokens</string>
-    <string name="usage_day_requests">%1$s · %2$s requests</string>
+    <plurals name="usage_day_tokens">
+        <item quantity="one">%1$s · %2$s token</item>
+        <item quantity="other">%1$s · %2$s tokens</item>
+    </plurals>
+    <plurals name="usage_day_requests">
+        <item quantity="one">%1$s · %2$s request</item>
+        <item quantity="other">%1$s · %2$s requests</item>
+    </plurals>
     <string name="usage_less">Less</string>
     <string name="usage_more">More</string>
     <string name="usage_overview">Overview</string>
     <string name="usage_total_tokens">Total Tokens</string>
     <string name="usage_total_requests">Requests</string>
     <string name="usage_streak">Current Streak</string>
-    <string name="usage_streak_days">%1$d days</string>
+    <plurals name="usage_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="usage_longest_streak">Longest Streak</string>
     <string name="usage_tokens">Token Statistics</string>
     <string name="usage_period_week">7 days</string>
@@ -929,4 +955,11 @@
             <string name="usage_chart_weekly">Tokens per Week</string>
             <string name="usage_by_model">Tokens per Model</string>
         <string name="usage_other">Other</string>
+    <string name="session_tools_header">%1$d / %2$d (%3$d tokens)</string>
+    <string name="session_tools_group_meta">%1$d tools (%2$d tokens)</string>
+    <string name="session_tools_tokens">%1$d tokens</string>
+    <string name="session_tools_off_switch">Off for this session</string>
+    <string name="session_tools_off_empty">No tools available</string>
+    <string name="session_tools_off_low_context">Not sent in Low Context Mode</string>
+    <string name="session_tools_failed">Could not read the tool list</string>
 </resources>

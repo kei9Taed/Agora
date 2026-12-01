@@ -826,6 +826,18 @@
     <string name="delete_conversation_title">Excluir conversa?</string>
     <string name="delete_conversation_from_message_confirm">Excluir esta mensagem removerá toda a conversa. Esta ação não pode ser desfeita.</string>
     <string name="composer_clear_failed">A mensagem foi enviada, mas não foi possível limpar o rascunho.</string>
+    <string name="text_preview_truncated">O arquivo é grande demais para a visualização. Mostrando os primeiros %1$s caracteres.</string>
+    <string name="provider_account">Conta</string>
+    <string name="provider_account_signed_in">Conectado</string>
+    <string name="provider_account_signed_out">Não conectado</string>
+    <string name="provider_account_info">Informações da conta</string>
+    <string name="provider_account_plan">Plano</string>
+    <string name="provider_account_balance">Saldo recarregado</string>
+    <string name="provider_account_bonus_balance">Saldo concedido</string>
+    <string name="provider_account_waiting">Aguardando o navegador…</string>
+    <string name="provider_account_desc">Entre com sua conta no navegador. Não é preciso chave de API.</string>
+    <string name="provider_account_sign_in">Entrar</string>
+    <string name="provider_account_sign_out">Sair</string>
     <string name="models_show_provider_name">Mostrar nome do provedor</string>
     <string name="models_show_provider_name_desc">Adicionar o nome do provedor após o nome do modelo.</string>
     <string name="remote_resume_history">Continuar esta conversa</string>
@@ -893,6 +905,9 @@
     <string name="tool_agent_results_empty">Nenhum resultado de subagente retornado</string>
     <string name="markdown_link_file_missing">Arquivo não encontrado</string>
     <string name="markdown_link_file_unavailable">Não é possível abrir este arquivo</string>
+    <string name="markdown_link_file_downloading">Baixando arquivo…</string>
+    <string name="markdown_link_file_downloaded">Baixado</string>
+    <string name="markdown_link_file_too_large">O arquivo tem mais de 512 MB</string>
     <string name="markdown_link_shared_storage_required">Conceda acesso a todos os arquivos para abrir links de armazenamento compartilhado</string>
     <string name="markdown_link_no_handler">Nenhum aplicativo pode abrir este link</string>
     <string name="storage_title">Armazenamento</string>
@@ -925,15 +940,24 @@
     <string name="usage_activity">Atividade</string>
     <string name="usage_metric_tokens">Tokens</string>
     <string name="usage_metric_requests">Solicitações</string>
-    <string name="usage_day_tokens">%1$s · %2$s tokens</string>
-    <string name="usage_day_requests">%1$s · %2$s solicitações</string>
+    <plurals name="usage_day_tokens">
+        <item quantity="one">%1$s · %2$s token</item>
+        <item quantity="other">%1$s · %2$s tokens</item>
+    </plurals>
+    <plurals name="usage_day_requests">
+        <item quantity="one">%1$s · %2$s solicitação</item>
+        <item quantity="other">%1$s · %2$s solicitações</item>
+    </plurals>
     <string name="usage_less">Menos</string>
     <string name="usage_more">Mais</string>
     <string name="usage_overview">Visão geral</string>
     <string name="usage_total_tokens">Total de tokens</string>
     <string name="usage_total_requests">Solicitações</string>
     <string name="usage_streak">Sequência atual</string>
-    <string name="usage_streak_days">%1$d dias</string>
+    <plurals name="usage_streak_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
     <string name="usage_longest_streak">Maior sequência</string>
     <string name="usage_tokens">Estatísticas de tokens</string>
     <string name="usage_period_week">7 dias</string>
@@ -948,4 +972,11 @@
             <string name="usage_chart_weekly">Tokens por semana</string>
             <string name="usage_by_model">Tokens por modelo</string>
         <string name="usage_other">Outros</string>
+    <string name="session_tools_header">%1$d / %2$d (%3$d tokens)</string>
+    <string name="session_tools_group_meta">%1$d ferramentas (%2$d tokens)</string>
+    <string name="session_tools_tokens">%1$d tokens</string>
+    <string name="session_tools_off_switch">Desativado nesta sessão</string>
+    <string name="session_tools_off_empty">Nenhuma ferramenta disponível</string>
+    <string name="session_tools_off_low_context">Não é enviado no modo de contexto reduzido</string>
+    <string name="session_tools_failed">Não foi possível ler a lista de ferramentas</string>
 </resources>

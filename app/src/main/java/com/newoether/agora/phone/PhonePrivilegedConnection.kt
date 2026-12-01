@@ -26,7 +26,7 @@ internal class PhonePrivilegedConnection(
     private var pending: CompletableDeferred<IPhoneUserService>? = null
     private var connection: ServiceConnection? = null
     private val args get() = Shizuku.UserServiceArgs(ComponentName(context, PhoneUserService::class.java))
-        .daemon(false).processNameSuffix("phone").tag("agora-phone").version(1)
+        .daemon(false).processNameSuffix("phone").tag("agora-phone").version(4)
 
     fun ready(): Boolean = runCatching {
         Shizuku.pingBinder() && !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
@@ -79,6 +79,26 @@ internal class PhonePrivilegedConnection(
             throw PhoneFailure("permission_lost:shizuku_security_exception", error.message ?: "Permission denied")
         }
     }
+    /** ACTION_SET_TEXT on the phone's focused field; false when no field takes it, so callers fall back. */
+    suspend fun phoneSetText(mode: String, text: String): Boolean = withContext(Dispatchers.IO) {
+        if (mode == "root") {
+            val encoded = android.util.Base64.encodeToString(text.toByteArray(), android.util.Base64.NO_WRAP)
+            val output = try {
+                command(mode, "CLASSPATH=${phoneShellQuote(context.applicationInfo.sourceDir)} app_process /system/bin " +
+                    "com.newoether.agora.phone.PhoneRootSetText ${phoneShellQuote(encoded)}")
+            } catch (error: PhoneFailure) {
+                if (error.code.startsWith("permission_lost")) throw error
+                return@withContext false
+            }
+            output.toString(Charsets.UTF_8).trim() == "ok"
+        } else try {
+            service().phoneSetText(text)
+        } catch (error: android.os.DeadObjectException) {
+            throw PhoneFailure("permission_lost:shizuku_binder_dead", error.message ?: "Binder died")
+        } catch (error: SecurityException) {
+            throw PhoneFailure("permission_lost:shizuku_security_exception", error.message ?: "Permission denied")
+        } catch (error: RuntimeException) { false }
+    }
     suspend fun paste(mode: String, text: String) = withContext(Dispatchers.IO) {
         if (mode == "root") {
             val encoded = android.util.Base64.encodeToString(text.toByteArray(), android.util.Base64.NO_WRAP)
@@ -91,6 +111,40 @@ internal class PhonePrivilegedConnection(
             if (result != "ok") throw PhoneFailure("clipboard_input_failed", result)
         }
     }
+    /** Opens the background display on [request]; see [PhoneVirtualDisplayHost]. */
+    suspend fun openDisplay(request: android.os.Bundle): Int = withContext(Dispatchers.IO) {
+        try { service().openDisplay(request) }
+        catch (error: android.os.DeadObjectException) { throw PhoneFailure("permission_lost:shizuku_binder_dead") }
+        catch (error: SecurityException) { throw PhoneFailure("background_display_denied", error.message ?: "denied") }
+        catch (error: RuntimeException) { throw PhoneFailure("background_display_unsupported", error.message ?: error.javaClass.simpleName) }
+    }
+
+    private suspend fun <T> displayCall(block: (IPhoneUserService) -> T): T = withContext(Dispatchers.IO) {
+        try { block(service()) }
+        catch (error: android.os.DeadObjectException) { throw PhoneFailure("permission_lost:shizuku_binder_dead") }
+        catch (error: IllegalStateException) { throw PhoneFailure("background_display_missing", error.message ?: "display_missing") }
+        catch (error: RuntimeException) { throw PhoneFailure("ui_tree_unavailable", error.message ?: error.javaClass.simpleName) }
+    }
+    suspend fun displayForeground(): String? = displayCall { it.displayForeground() }.ifEmpty { null }
+    suspend fun displayNodes(): List<PhoneNode> = decodePhoneNodes(displayCall { it.displayNodes() })
+    suspend fun displaySetText(text: String): Boolean = displayCall { it.displaySetText(text) }
+
+    /** One-way and non-suspending, so Main-thread cleanup can call it; a lost binding has no display. */
+    fun closeDisplay() {
+        runCatching { bound()?.closeDisplay() }
+    }
+
+    /** One-way and Main-safe for live touch forwarding; dropped while no binding exists. */
+    fun displayTouch(action: Int, x: Float, y: Float, downTime: Long) {
+        runCatching { bound()?.displayTouch(action, x, y, downTime) }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun bound(): IPhoneUserService? {
+        val ready = synchronized(bindingLock) { pending?.takeIf { it.isCompleted && !it.isCancelled } }
+        return runCatching { ready?.getCompleted() }.getOrNull()
+    }
+
     fun close() {
         val previous = synchronized(bindingLock) {
             pending?.cancel()

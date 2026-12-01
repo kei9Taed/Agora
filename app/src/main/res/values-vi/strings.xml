@@ -832,6 +832,18 @@
     <string name="delete_conversation_title">Xóa cuộc trò chuyện?</string>
     <string name="delete_conversation_from_message_confirm">Xóa tin nhắn này sẽ xóa toàn bộ cuộc trò chuyện. Bạn không thể hoàn tác thao tác này.</string>
     <string name="composer_clear_failed">Đã gửi tin nhắn nhưng không thể xóa bản nháp.</string>
+    <string name="text_preview_truncated">Tệp quá lớn để xem trước. Đang hiển thị %1$s ký tự đầu tiên.</string>
+    <string name="provider_account">Tài khoản</string>
+    <string name="provider_account_signed_in">Đã đăng nhập</string>
+    <string name="provider_account_signed_out">Chưa đăng nhập</string>
+    <string name="provider_account_info">Thông tin tài khoản</string>
+    <string name="provider_account_plan">Gói</string>
+    <string name="provider_account_balance">Số dư đã nạp</string>
+    <string name="provider_account_bonus_balance">Số dư được tặng</string>
+    <string name="provider_account_waiting">Đang chờ trình duyệt…</string>
+    <string name="provider_account_desc">Đăng nhập bằng tài khoản của bạn trong trình duyệt. Không cần khóa API.</string>
+    <string name="provider_account_sign_in">Đăng nhập</string>
+    <string name="provider_account_sign_out">Đăng xuất</string>
     <string name="models_show_provider_name">Hiện tên nhà cung cấp</string>
     <string name="models_show_provider_name_desc">Thêm tên nhà cung cấp sau tên mô hình.</string>
     <string name="remote_resume_history">Tiếp tục cuộc trò chuyện</string>
@@ -899,6 +911,9 @@
     <string name="tool_agent_results_empty">Không có kết quả nào từ tác nhân phụ được trả về</string>
     <string name="markdown_link_file_missing">Không tìm thấy tệp</string>
     <string name="markdown_link_file_unavailable">Không thể mở tệp này</string>
+    <string name="markdown_link_file_downloading">Đang tải tệp…</string>
+    <string name="markdown_link_file_downloaded">Đã tải xuống</string>
+    <string name="markdown_link_file_too_large">Tệp lớn hơn 512 MB</string>
     <string name="markdown_link_shared_storage_required">Cấp quyền truy cập tất cả tệp để mở liên kết bộ nhớ chia sẻ</string>
     <string name="markdown_link_no_handler">Không có ứng dụng nào có thể mở liên kết này</string>
     <string name="storage_title">Bộ nhớ</string>
@@ -931,15 +946,21 @@
     <string name="usage_activity">Hoạt động</string>
     <string name="usage_metric_tokens">Token</string>
     <string name="usage_metric_requests">Yêu cầu</string>
-    <string name="usage_day_tokens">%1$s · %2$s token</string>
-    <string name="usage_day_requests">%1$s · %2$s yêu cầu</string>
+    <plurals name="usage_day_tokens">
+        <item quantity="other">%1$s · %2$s token</item>
+    </plurals>
+    <plurals name="usage_day_requests">
+        <item quantity="other">%1$s · %2$s yêu cầu</item>
+    </plurals>
     <string name="usage_less">Ít</string>
     <string name="usage_more">Nhiều</string>
     <string name="usage_overview">Tổng quan</string>
     <string name="usage_total_tokens">Tổng token</string>
     <string name="usage_total_requests">Yêu cầu</string>
     <string name="usage_streak">Chuỗi hiện tại</string>
-    <string name="usage_streak_days">%1$d ngày</string>
+    <plurals name="usage_streak_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
     <string name="usage_longest_streak">Chuỗi dài nhất</string>
     <string name="usage_tokens">Thống kê token</string>
     <string name="usage_period_week">7 ngày</string>
@@ -954,4 +975,11 @@
             <string name="usage_chart_weekly">Token mỗi tuần</string>
             <string name="usage_by_model">Token theo mô hình</string>
         <string name="usage_other">Khác</string>
+    <string name="session_tools_header">%1$d / %2$d (%3$d token)</string>
+    <string name="session_tools_group_meta">%1$d công cụ (%2$d token)</string>
+    <string name="session_tools_tokens">%1$d token</string>
+    <string name="session_tools_off_switch">Tắt trong phiên này</string>
+    <string name="session_tools_off_empty">Không có công cụ khả dụng</string>
+    <string name="session_tools_off_low_context">Không được gửi trong chế độ ngữ cảnh thấp</string>
+    <string name="session_tools_failed">Không đọc được danh sách công cụ</string>
 </resources>

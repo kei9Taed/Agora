@@ -407,16 +407,17 @@ fun MainNavigation(
     val hapticsEnabled by viewModel.settings.hapticsEnabled.collectAsState()
     val autoWrapCodeBlocks by viewModel.settings.autoWrapCodeBlocks.collectAsState()
     val pdfPages by viewModel.mediaPreview.pdfPages.collectAsState()
+    val textPreviewOpen = viewModel.mediaPreview.fileContent.collectAsState().value != null
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarVersionState = remember { mutableIntStateOf(0) }
     var snackbarVersion by snackbarVersionState
     val accessibilityManager = LocalAccessibilityManager.current
     var chatSnackbarOffset by remember { mutableStateOf(0.dp) }
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // Full-screen media viewer, Settings, Tasks and Remote sit at the bottom (nav-bar inset only),
-    // like the Settings pages; in chat the snackbar floats above the bottom bar. The
+    // Full-screen media and text viewers, Settings, Tasks and Remote sit at the bottom (nav-bar
+    // inset only), like the Settings pages; in chat the snackbar floats above the bottom bar. The
     // animateDpAsState below turns the change into a rise/fall animation.
-    val targetSnackbarPadding = if (showSettings || mediaPreviewTarget != null || showTasks || showRemote) {
+    val targetSnackbarPadding = if (showSettings || mediaPreviewTarget != null || textPreviewOpen || showTasks || showRemote) {
         navBarPadding
     } else {
         chatSnackbarOffset
@@ -495,6 +496,7 @@ fun MainNavigation(
             CompositionLocalProvider(
                 LocalShellMarkdownMedia provides viewModel.shellMarkdownMedia,
                 LocalSnackbarMessage provides { message -> viewModel.emitSnackbar(message) },
+                com.newoether.agora.ui.chat.bottombar.LocalSpeechInput provides viewModel.speechInput,
             ) {
                 ChatApp(
                     viewModel = viewModel,
@@ -566,14 +568,16 @@ fun MainNavigation(
                 )
             }
 
-            com.newoether.agora.ui.remote.RemoteOverlay(
-                visible = showRemote, settings = viewModel.settings,
-                hapticsActive = topLevelPresentation.owner == TopLevelPresentation.REMOTE,
-                onDismiss = { showRemote = false },
-                onExitFinished = { topLevelPresentation.release(TopLevelPresentation.REMOTE) },
-                onMessage = viewModel::emitSnackbar,
-                onMediaClick = openMediaPreview,
-            )
+            CompositionLocalProvider(com.newoether.agora.ui.chat.bottombar.LocalSpeechInput provides viewModel.speechInput) {
+                com.newoether.agora.ui.remote.RemoteOverlay(
+                    visible = showRemote, settings = viewModel.settings,
+                    hapticsActive = topLevelPresentation.owner == TopLevelPresentation.REMOTE,
+                    onDismiss = { showRemote = false },
+                    onExitFinished = { topLevelPresentation.release(TopLevelPresentation.REMOTE) },
+                    onMessage = viewModel::emitSnackbar,
+                    onMediaClick = openMediaPreview,
+                )
+            }
 
             SettingsOverlayHost(
                 visible = showSettings && screenshotDestination?.startsWith("settings") != true,

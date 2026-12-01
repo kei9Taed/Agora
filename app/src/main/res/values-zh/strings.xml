@@ -304,17 +304,17 @@
     <string name="result_label">结果：</string>
 
     <!-- Cost & Tokens -->
-    <string name="cost_tokens">消耗 %1$d Tokens</string>
+    <string name="cost_tokens">消耗 %1$d tokens</string>
     <string name="token_usage_with_label">Token 用量：%1$d</string>
     <string name="input_tokens_with_label">输入：%1$s</string>
     <string name="output_tokens_with_label">输出：%1$s</string>
-    <string name="token_count">%1$d Tokens</string>
-    <string name="token_count_with_cached">%1$d Tokens（%2$d 已缓存）</string>
+    <string name="token_count">%1$d tokens</string>
+    <string name="token_count_with_cached">%1$d tokens（%2$d 已缓存）</string>
     <string name="detailed_token_usage">详细 Token 用量</string>
     <string name="detailed_token_usage_desc">在已完成的回复中显示输入和输出 Token 数量</string>
     <string name="token_usage_detail">输入 %1$s · 输出 %2$s</string>
     <string name="token_usage_detail_cached">输入 %1$s（%2$s 已缓存）· 输出 %3$s</string>
-    <string name="total_tokens">总计：%1$d Tokens</string>
+    <string name="total_tokens">总计：%1$d tokens</string>
 
     <!-- General Actions -->
     <string name="action">操作</string>
@@ -363,7 +363,7 @@
     <string name="local_ctx_size">上下文大小</string>
     <string name="local_temperature">温度</string>
     <string name="local_top_p">Top P</string>
-    <string name="local_max_tokens">最大令牌数</string>
+    <string name="local_max_tokens">最大 Token 数</string>
     <string name="local_chat_delete_title">删除本地模型？</string>
     <string name="local_chat_delete_text">确定要删除 \'%1$s\' 吗？这将同时删除模型文件。</string>
     <string name="model_id_label">模型 ID</string>
@@ -819,6 +819,18 @@
     <string name="delete_conversation_title">删除对话？</string>
     <string name="delete_conversation_from_message_confirm">删除此消息将移除整个对话。此操作无法撤销。</string>
     <string name="composer_clear_failed">消息已发送，但无法清除草稿。</string>
+    <string name="text_preview_truncated">文件过大，仅预览前 %1$s 个字符。</string>
+    <string name="provider_account">账号</string>
+    <string name="provider_account_signed_in">已登录</string>
+    <string name="provider_account_signed_out">未登录</string>
+    <string name="provider_account_info">账号信息</string>
+    <string name="provider_account_plan">套餐</string>
+    <string name="provider_account_balance">充值余额</string>
+    <string name="provider_account_bonus_balance">赠金余额</string>
+    <string name="provider_account_waiting">正在等待浏览器…</string>
+    <string name="provider_account_desc">在浏览器中登录账号，无需 API Key。</string>
+    <string name="provider_account_sign_in">登录</string>
+    <string name="provider_account_sign_out">退出登录</string>
     <string name="models_show_provider_name">显示 Provider 名称</string>
     <string name="models_show_provider_name_desc">在模型名称后附加服务商名称。</string>
     <string name="remote_resume_history">继续此会话</string>
@@ -886,6 +898,9 @@
     <string name="tool_agent_results_empty">未返回子代理结果</string>
     <string name="markdown_link_file_missing">未找到文件</string>
     <string name="markdown_link_file_unavailable">无法打开此文件</string>
+    <string name="markdown_link_file_downloading">正在下载文件…</string>
+    <string name="markdown_link_file_downloaded">已下载</string>
+    <string name="markdown_link_file_too_large">文件超过 512 MB</string>
     <string name="markdown_link_shared_storage_required">授予所有文件访问权限以打开共享存储链接</string>
     <string name="markdown_link_no_handler">没有可打开此链接的应用</string>
     <string name="storage_title">存储</string>
@@ -918,15 +933,21 @@
     <string name="usage_activity">活跃度</string>
     <string name="usage_metric_tokens">Token</string>
     <string name="usage_metric_requests">请求</string>
-    <string name="usage_day_tokens">%1$s · %2$s token</string>
-    <string name="usage_day_requests">%1$s · %2$s 次请求</string>
+    <plurals name="usage_day_tokens">
+        <item quantity="other">%1$s · %2$s tokens</item>
+    </plurals>
+    <plurals name="usage_day_requests">
+        <item quantity="other">%1$s · %2$s 次请求</item>
+    </plurals>
     <string name="usage_less">少</string>
     <string name="usage_more">多</string>
     <string name="usage_overview">概览</string>
-    <string name="usage_total_tokens">总 token</string>
+    <string name="usage_total_tokens">总 Token</string>
     <string name="usage_total_requests">请求数</string>
     <string name="usage_streak">当前连续</string>
-    <string name="usage_streak_days">%1$d 天</string>
+    <plurals name="usage_streak_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="usage_longest_streak">最长连续</string>
     <string name="usage_tokens">Token 统计</string>
     <string name="usage_period_week">7 天</string>
@@ -937,8 +958,15 @@
     <string name="usage_output">输出</string>
     <string name="usage_cached">缓存输入</string>
     <string name="usage_cache_hit">缓存命中率</string>
-            <string name="usage_chart_daily">每日 token</string>
-            <string name="usage_chart_weekly">每周 token</string>
+            <string name="usage_chart_daily">每日 Token</string>
+            <string name="usage_chart_weekly">每周 Token</string>
             <string name="usage_by_model">各模型 Token</string>
         <string name="usage_other">其他</string>
+    <string name="session_tools_header">%1$d / %2$d（%3$d tokens）</string>
+    <string name="session_tools_group_meta">%1$d 个工具（%2$d tokens）</string>
+    <string name="session_tools_tokens">%1$d tokens</string>
+    <string name="session_tools_off_switch">本会话未开启</string>
+    <string name="session_tools_off_empty">没有可用工具</string>
+    <string name="session_tools_off_low_context">低上下文模式不发送</string>
+    <string name="session_tools_failed">无法读取工具列表</string>
 </resources>
