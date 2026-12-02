@@ -193,7 +193,7 @@
     <string name="thinking_effort_label">思考深度</string>
     <string name="thinking_effort_desc">控制模型回答前推理的彻底程度</string>
     <string name="thinking_use_budget">使用思考预算</string>
-    <string name="thinking_budget_input_label">预算 (tokens)</string>
+    <string name="thinking_budget_input_label">预算（tokens）</string>
     <string name="thinking_control_off">关闭</string>
     <string name="thinking_control_auto">自动</string>
     <string name="thinking_control_quick">快速</string>
@@ -223,8 +223,6 @@
     <string name="web_search_exa">Exa</string>
     <string name="web_search_searxng">SearXNG</string>
     <string name="web_search_duckduckgo">DuckDuckGo</string>
-    <string name="web_search_duckduckgo_cffi">DuckDuckGo (curl_cffi)</string>
-    <string name="web_search_duckduckgo_cffi_desc">通过本地沙盒中模拟浏览器的助手访问 DuckDuckGo（仅 F-Droid 版本）。首次使用时会安装 curl_cffi。</string>
     <string name="web_search_brave_desc">注重隐私的搜索 API。提供免费套餐。</string>
     <string name="web_search_kagi_desc">支持个性化结果的高级搜索 API，按量付费。</string>
     <string name="web_search_serper_desc">快速 Google 搜索 API。每月 2,500 次免费查询。</string>

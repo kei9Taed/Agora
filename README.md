@@ -9,18 +9,10 @@
   [![Platform: Android](https://img.shields.io/badge/Platform-Android-green.svg)](https://developer.android.com)
   [![Kotlin](https://img.shields.io/badge/Kotlin-Native-blue.svg)](https://kotlinlang.org/)
 
-  [Website](https://agora.newoether.com) · [User Manual](https://newo-ether.github.io/Agora/)
+  [Fork](https://github.com/kei9Taed/Agora) · [Releases](https://github.com/kei9Taed/Agora/releases) · [Upstream](https://github.com/newo-ether/Agora)
 
   <img src="assets/feature_graphic.png" alt="Agora — A BYOK AI app that takes back your data sovereignty." width="100%" />
 </div>
-
-## Announcement: third-party app “金龙AI-Pro”
-
-An Android app named “金龙AI-Pro” (Jinlong AI-Pro, package `com.youlong.ai`) is distributed as a component of the Android toolbox “游龙工具箱 9.0”, first published on 2026-09-19. It is built from Agora’s code and assets under a different name and package, is signed with a third-party certificate, and still calls Agora’s `newoether.space` endpoints. Agora has not authorized any third party to release it under another name, and Agora is not affiliated with that app in any way.
-
-The full technical analysis is in **[INCIDENT-2026-09-jinlong-ai-pro.md](INCIDENT-2026-09-jinlong-ai-pro.md)**: sample hashes, signature and certificate details, the identifiers still present in that build, the capabilities it adds, its distribution channels and download counts, and the method to reproduce every result.
-
-As a consequence, Agora is relicensed. **v2.2.0 and later are released under GPL-3.0** ([LICENSE](LICENSE)); v2.1.0 and earlier remain MIT (see the [historical license](https://github.com/newo-ether/Agora/blob/9fc92fc3518c880158111ae1e9534ed8ffd09c6d/LICENSE)).
 
 ## Introducing Agora
 
@@ -30,13 +22,27 @@ As a consequence, Agora is relicensed. **v2.2.0 and later are released under GPL
 
 ## Download
 
-[![F-Droid](https://img.shields.io/badge/F--Droid-Install-blue?logo=fdroid)](https://f-droid.org/packages/com.newoether.agora/)
+[![F-Droid](https://img.shields.io/badge/F--Droid-Upstream-blue?logo=fdroid)](https://f-droid.org/packages/com.newoether.agora/)
 &nbsp;&nbsp;
-[![Google Play](https://img.shields.io/badge/Google_Play-Install-blue?logo=google-play)](https://play.google.com/store/apps/details?id=com.newoether.agora)
+[![Google Play](https://img.shields.io/badge/Google_Play-Upstream-blue?logo=google-play)](https://play.google.com/store/apps/details?id=com.newoether.agora)
 &nbsp;&nbsp;
-[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-blue?logo=github)](https://github.com/newo-ether/Agora/releases)
+[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-blue?logo=github)](https://github.com/kei9Taed/Agora/releases)
 
 Agora is an open-source Android client for using your own model accounts and endpoints. It stores conversations locally, sends model requests directly to the selected provider, supports non-linear message branches and Context Compact, and can extend agent runs with MCP, automation, search, memory, local models, and remote shell tools.
+
+## This fork
+
+Personal build of [Agora](https://github.com/newo-ether/Agora) maintained by **kei9Taed**. It tracks upstream releases and adds:
+
+- **DuckDuckGo scraping from `html.duckduckgo.com`** with a browser User-Agent and real pagination — the `lite/` endpoint answers a custom UA with a CAPTCHA;
+- **provider failover** for `web_search` (`exa → duckduckgo → duckduckgo_cffi`, then keyed providers), with every failed attempt reported in `attempts[]`;
+- a **`duckduckgo_cffi` provider** that runs `curl_cffi` inside the Local Sandbox for networks where the TLS fingerprint is what gets rejected;
+- **signed release builds** published by GitHub Actions on every `v*` tag.
+
+Releases: <https://github.com/kei9Taed/Agora/releases>
+
+The changes in this fork are written by **DeepSeek V4.1 Flash** acting as the repository's coding agent, reviewed and shipped by **kei9Taed**.
+
 
 ## Screenshots
 
@@ -99,6 +105,6 @@ Contributions are welcome through issues and pull requests. By submitting a pull
 
 **Historical releases:** v2.1.0 and earlier remain available under their [original MIT License](https://github.com/newo-ether/Agora/blob/9fc92fc3518c880158111ae1e9534ed8ffd09c6d/LICENSE). These licenses apply to different versions; the current project is not offered under a choice of MIT or GPL.
 
-For GPL releases, redistributors must keep the copyright and license notices, state that they changed the files, and make the complete corresponding source available under the same license. The Agora name, logo, and screenshots are not covered by the code license, and modified builds must not imply that they are official or endorsed; the announcement above documents the incident that prompted this change.
+For GPL releases, redistributors must keep the copyright and license notices, state that they changed the files, and make the complete corresponding source available under the same license. The Agora name, logo, and screenshots are not covered by the code license, and modified builds must not imply that they are official or endorsed.
 
 Bundled third-party payloads keep their own licenses. The Termux bootstrap and toolchain that Agora provisions (see `build-proot.sh` and `thirdparty/`) include GPLv3 components, and their corresponding source is available from the upstream projects they come from.

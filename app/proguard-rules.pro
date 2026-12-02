@@ -1,3 +1,7 @@
+# Readable crash stacks: shrink and optimize, but keep every name and the line table.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable
+
 # kotlinx.serialization
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
@@ -8,8 +12,9 @@
 -keepclasseswithmembers class com.newoether.agora.** { kotlinx.serialization.KSerializer serializer(...); }
 
 # Phone entry points are loaded by Shizuku/app_process by name.
--keep class com.newoether.agora.phone.PhoneUserService { public <init>(); *; }
+-keep class com.newoether.agora.phone.PhoneUserService { public <init>(); public <init>(android.content.Context); *; }
 -keep class com.newoether.agora.phone.PhoneRootPaste { public static void main(java.lang.String[]); }
+-keep class com.newoether.agora.phone.PhoneRootSetText { public static void main(java.lang.String[]); }
 -keep class com.newoether.agora.phone.IPhoneUserService** { *; }
 # Room
 -keep class * extends androidx.room.RoomDatabase
@@ -46,6 +51,8 @@
 -keep class com.newoether.agora.api.ChatTemplateGrammarTrigger { *; }
 -keep class com.newoether.agora.api.LlamaChatTemplateResult { *; }
 -keepclasseswithmembernames class com.newoether.agora.** { native <methods>; }
+# JNI (sherpa-onnx): native code reads config fields and builds result objects by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
 # Reflection: flavor sandbox factories (AppContainer) and the screenshot fixture (MainActivity).
 -keep class com.newoether.agora.sandbox.FdroidSandboxManagerFactory { <init>(...); }
 -keep class com.newoether.agora.sandbox.PlaySandboxManagerFactory { <init>(...); }

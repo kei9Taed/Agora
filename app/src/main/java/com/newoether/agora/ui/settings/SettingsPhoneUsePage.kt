@@ -85,6 +85,7 @@ fun SettingsPhoneUsePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                         scope.launch { settings.phoneUseStore.setMode(mode) }
                     }
                 })
+                // Order: what controls the phone, what it may touch, then runtime tuning.
                 SettingsPhonePermissions(config.mode, revision, runtime?.permissions) { key ->
                     when {
                         key == "root" -> Unit
@@ -95,16 +96,18 @@ fun SettingsPhoneUsePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                     }
                     revision++
                 }
-                SettingsGroup(title = stringResource(R.string.phone_max_screenshots), items = listOf {
-                    PhoneMaxScreenshotsSlider(config.maxScreenshots) { value ->
-                        scope.launch { settings.phoneUseStore.setMaxScreenshots(value) }
-                    }
-                })
-                SettingsGroup(title = stringResource(R.string.phone_automation), items = listOf {
-                    PhoneSwitch(R.string.phone_automation, R.string.phone_automation_description, config.allowAutomation) {
-                        scope.launch { settings.phoneUseStore.setAutomation(it) }
-                    }
-                })
+                SettingsGroup(title = stringResource(R.string.phone_authorization), items = listOf(
+                    {
+                        PhoneSwitch(R.string.phone_confirm_claim, R.string.phone_confirm_claim_description, config.confirmClaim) {
+                            scope.launch { settings.phoneUseStore.setConfirmClaim(it) }
+                        }
+                    },
+                    {
+                        PhoneSwitch(R.string.phone_automation, R.string.phone_automation_description, config.allowAutomation) {
+                            scope.launch { settings.phoneUseStore.setAutomation(it) }
+                        }
+                    },
+                ))
                 SettingsGroup(title = stringResource(R.string.phone_app_access), items = buildList {
                     add {
                         SettingsChoiceItem(R.string.phone_app_access, R.string.phone_app_access_description, Icons.Rounded.Apps,
@@ -118,6 +121,33 @@ fun SettingsPhoneUsePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                             supportingContent = { Text(stringResource(R.string.phone_choose_apps_description, config.packages.size)) },
                             leadingContent = { Icon(Icons.Rounded.Apps, null, tint = MaterialTheme.colorScheme.primary) },
                             modifier = Modifier.clickable { picker = true })
+                    }
+                })
+                if (config.mode == "shizuku") SettingsGroup(title = stringResource(R.string.phone_background), items = buildList {
+                    add {
+                        PhoneSwitch(R.string.phone_background, R.string.phone_background_description, config.background) {
+                            scope.launch { settings.phoneUseStore.setBackground(it) }
+                        }
+                    }
+                    if (config.background) {
+                        add {
+                            PhoneBackgroundSizeItem(config) { size, a, b, dpi ->
+                                scope.launch {
+                                    if (size == "custom") settings.phoneUseStore.setBackgroundCustom(a, b, dpi)
+                                    else settings.phoneUseStore.setBackgroundSize(size)
+                                }
+                            }
+                        }
+                        add {
+                            PhoneBackgroundOrientationItem(config.backgroundLandscape) {
+                                scope.launch { settings.phoneUseStore.setBackgroundLandscape(it) }
+                            }
+                        }
+                    }
+                })
+                SettingsGroup(title = stringResource(R.string.phone_max_screenshots), items = listOf {
+                    PhoneMaxScreenshotsSlider(config.maxScreenshots) { value ->
+                        scope.launch { settings.phoneUseStore.setMaxScreenshots(value) }
                     }
                 })
             }

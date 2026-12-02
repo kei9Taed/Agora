@@ -175,6 +175,7 @@ fun ChatApp(
             shellDevices,
             currentConversation?.systemPromptId,
             conversationControls.lowContextModeEnabled,
+            conversationControls.disabledToolGroups,
         ),
     )
     val contextProjection by viewModel.conversationContextProjection.collectAsState()
@@ -768,6 +769,7 @@ fun ChatApp(
                             dialogState.showManualCompact()
                         },
                         onAdvancedClick = dialogState::showAdvanced,
+                        onToolsClick = dialogState::showTools,
                         queuedSends = queuedSends,
                         onRemoveQueuedSend = viewModel::removeQueuedSend, onSendQueuedNow = viewModel::sendQueuedNow,
                         isStopping = isStopping,

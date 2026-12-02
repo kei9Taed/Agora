@@ -12,7 +12,10 @@ import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class PhonePermissions(private val context: Context, private val privileged: PhonePrivilegedConnection) {
+internal class PhonePermissions(
+    private val context: Context,
+    private val privileged: PhonePrivilegedConnection,
+) {
     @Volatile var rootGranted = false
         private set
     fun granted(mode: String, includeOverlay: Boolean = true): Map<String, Boolean> = buildMap {

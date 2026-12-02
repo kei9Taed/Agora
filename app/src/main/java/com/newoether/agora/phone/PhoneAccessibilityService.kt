@@ -68,25 +68,7 @@ class PhoneAccessibilityService : AccessibilityService() {
 
     internal fun snapshot(): List<PhoneNode> {
         val root = rootInActiveWindow ?: throw PhoneFailure("ui_tree_unavailable")
-        val nodes = ArrayList<PhoneNode>()
-        fun visit(node: AccessibilityNodeInfo, depth: Int) {
-            if (depth > 64 || nodes.size >= 1000) return
-            if (node.isVisibleToUser && (node.isClickable || node.isLongClickable || node.isEditable ||
-                    node.isScrollable || node.isFocusable || !node.text.isNullOrEmpty())) {
-                val rect = Rect().also(node::getBoundsInScreen)
-                if (!rect.isEmpty) nodes += PhoneNode(
-                    nodes.size, rect,
-                    if (node.isPassword) "" else (node.text ?: node.contentDescription)?.toString().orEmpty().take(500),
-                    node.className?.toString().orEmpty().substringAfterLast('.'),
-                    node.isEnabled, node.isSelected || node.isChecked, node.isEditable, node.isPassword,
-                )
-            }
-            for (index in 0 until node.childCount) {
-                node.getChild(index)?.let { child -> try { visit(child, depth + 1) } finally { child.recycle() } }
-            }
-        }
-        try { visit(root, 0) } finally { root.recycle() }
-        return nodes
+        return collectPhoneNodes(listOf(root))
     }
 
     internal fun setText(text: String) {

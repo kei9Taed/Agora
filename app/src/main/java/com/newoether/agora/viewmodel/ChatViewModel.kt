@@ -131,6 +131,13 @@ class ChatViewModel(
     )
     /** Process-scoped embedding subsystem owned by [ChatRuntime]. */
     val ragManager: RagManager = chatRuntime.ragManager
+    /** Speech-recognition settings and the composer's single microphone session. */
+    val speechInput = SpeechInputController(
+        context = appContext,
+        store = settingsManager.speechRecognition,
+        scope = viewModelScope,
+        emitSnackbar = { emitSnackbar(it) },
+    )
 
     /**
      * Data export/import orchestration (native backup + Claude + GPT formats).
@@ -242,6 +249,7 @@ class ChatViewModel(
         // releases every reference the runtime holds to this ViewModel graph.
         chatRuntime.clients.detach(phoneClient)
         dataControl.destroy()
+        speechInput.cancelAll()
     }
 
     /** Nullable on purpose: the provider settings page recomposes one frame after a custom
@@ -471,7 +479,14 @@ class ChatViewModel(
     fun showUpdateDialog(info: UpdateInfo) { _updateDialogData.value = info }
 
     /** PDF / text-file preview state shared by the existing UI consumers. */
-    val mediaPreview = MediaPreviewState()
+    val mediaPreview = MediaPreviewState { limit ->
+        emitSnackbar(
+            appContext.getString(
+                R.string.text_preview_truncated,
+                java.text.NumberFormat.getIntegerInstance().format(limit),
+            ),
+        )
+    }
 
     val messages: StateFlow<List<ChatMessage>> = conversationUi.messages
     val isLoading: StateFlow<Boolean> = conversationUi.isLoading
@@ -557,6 +572,20 @@ class ChatViewModel(
         selectedModelId,
         tokenBudget,
     )
+
+    /**
+     * Captures the tool list this conversation currently sends. Reads the same admission inputs
+     * as the context indicator, so a group's token figure matches what the request pays.
+     */
+    internal suspend fun captureSessionToolCatalog(): SessionToolCatalog? {
+        val isNewChat = isNewChatMode.value
+        return generationController.captureSessionToolCatalog(
+            conversationId = currentConversationId.value,
+            modelId = currentActiveModel.value,
+            systemPromptIdOverride = if (isNewChat) pendingSystemPromptId.value else null,
+            conversationSettingsOverride = if (isNewChat) pendingConversationSettings.value else null,
+        )
+    }
 
     private val generationController: MessageGenerationController
         get() = chatRuntime.messageGeneration
