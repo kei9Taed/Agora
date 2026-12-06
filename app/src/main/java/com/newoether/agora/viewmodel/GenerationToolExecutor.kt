@@ -15,6 +15,7 @@ import com.newoether.agora.sandbox.SandboxManagerFactory
 import com.newoether.agora.tool.BuiltInToolNames
 import com.newoether.agora.tool.ImageGenToolProvider
 import com.newoether.agora.tool.MemoryToolProvider
+import com.newoether.agora.tool.OnionToolProvider
 import com.newoether.agora.tool.SkillToolProvider
 import com.newoether.agora.tool.RagToolProvider
 import com.newoether.agora.tool.SessionToolGroup

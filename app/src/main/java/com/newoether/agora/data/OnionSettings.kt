@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import com.newoether.agora.data.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
