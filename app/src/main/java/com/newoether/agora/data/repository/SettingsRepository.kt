@@ -173,9 +173,6 @@ class SettingsRepository(
     val webSearchApiKeys: StateFlow<Map<String, String>> = publication.hot(settingsManager.webSearchApiKeys, emptyMap())
     val webSearchNumResults: StateFlow<Int> = publication.hot(settingsManager.webSearchNumResults, 5)
     val webSearchBaseUrl: StateFlow<String> = publication.hot(settingsManager.webSearchBaseUrl, "")
-    val onionSearchEnabled: StateFlow<Boolean> = publication.hot(settingsManager.onionSearchEnabled, false)
-    val onionFetchEnabled: StateFlow<Boolean> = publication.hot(settingsManager.onionFetchEnabled, false)
-    val onionProxy: StateFlow<String> = publication.hot(settingsManager.onionProxy, "localhost:9050")
     val imageQuality = publication.hot(settingsManager.imageQuality.settings, com.newoether.agora.data.ImageQualitySettings())
     fun updateImageQuality(mode: String? = null, customMaxLongEdge: Int? = null, customJpegQuality: Int? = null) = scope.launch {
         settingsManager.imageQuality.update(mode, customMaxLongEdge, customJpegQuality)
@@ -640,9 +637,6 @@ class SettingsRepository(
     fun setWebSearchApiKey(provider: String, apiKey: String) = scope.launch { settingsManager.saveWebSearchApiKey(provider, apiKey) }
     fun setWebSearchNumResults(n: Int) = scope.launch { settingsManager.saveWebSearchNumResults(n) }
     fun setWebSearchBaseUrl(url: String) = scope.launch { settingsManager.saveWebSearchBaseUrl(url) }
-    fun setOnionSearchEnabled(enabled: Boolean) = scope.launch { settingsManager.saveOnionSearchEnabled(enabled) }
-    fun setOnionFetchEnabled(enabled: Boolean) = scope.launch { settingsManager.saveOnionFetchEnabled(enabled) }
-    fun setOnionProxy(proxy: String) = scope.launch { settingsManager.saveOnionProxy(proxy) }
     fun setImageGenEnabled(enabled: Boolean) = scope.launch { settingsManager.saveImageGenEnabled(enabled) }
     fun setImageGenModel(model: String?) = scope.launch { settingsManager.saveImageGenModel(model) }
     fun setImageGenSize(size: String) = scope.launch { settingsManager.saveImageGenSize(size) }

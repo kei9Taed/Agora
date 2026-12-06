@@ -142,11 +142,7 @@ class SettingsManager(private val context: Context) {
     }
     val webSearchNumResults: Flow<Int> = context.dataStore.data.map { it[WEB_SEARCH_NUM_RESULTS] ?: 5 }
     val webSearchBaseUrl: Flow<String> = context.dataStore.data.map { it[WEB_SEARCH_BASE_URL] ?: "" }
-
-    /** Tor search via Ahmia and onion fetching, both through a user-provided SOCKS proxy. */
-    val onionSearchEnabled: Flow<Boolean> = context.dataStore.data.map { it[ONION_SEARCH_ENABLED] ?: false }
-    val onionFetchEnabled: Flow<Boolean> = context.dataStore.data.map { it[ONION_FETCH_ENABLED] ?: false }
-    val onionProxy: Flow<String> = context.dataStore.data.map { it[ONION_PROXY] ?: "localhost:9050" }
+    internal val onionStore = OnionSettingsStore(context)
 
     // ── Image generation ──────────────────────────────────────
     val imageQuality = ImageQualitySettingsStore(context.dataStore)
@@ -466,15 +462,6 @@ class SettingsManager(private val context: Context) {
     }
     suspend fun saveWebSearchBaseUrl(url: String) {
         context.dataStore.edit { it[WEB_SEARCH_BASE_URL] = url }
-    }
-    suspend fun saveOnionSearchEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[ONION_SEARCH_ENABLED] = enabled }
-    }
-    suspend fun saveOnionFetchEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[ONION_FETCH_ENABLED] = enabled }
-    }
-    suspend fun saveOnionProxy(proxy: String) {
-        context.dataStore.edit { it[ONION_PROXY] = proxy }
     }
     suspend fun saveImageGenEnabled(enabled: Boolean) {
         context.dataStore.edit { it[IMAGE_GEN_ENABLED] = enabled }
