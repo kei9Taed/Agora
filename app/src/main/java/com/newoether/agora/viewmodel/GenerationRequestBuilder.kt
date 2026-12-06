@@ -10,6 +10,9 @@ import com.newoether.agora.api.util.tokens.ContextCostModels
 import com.newoether.agora.api.util.tokens.CostModelContextEstimator
 import com.newoether.agora.data.ConversationSettings
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.onionFetchEnabled
+import com.newoether.agora.data.onionProxy
+import com.newoether.agora.data.onionSearchEnabled
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.PredefinedVariables
 import com.newoether.agora.data.SystemPromptEntry

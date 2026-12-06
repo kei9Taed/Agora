@@ -12,6 +12,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
+import com.newoether.agora.data.onionFetchEnabled
+import com.newoether.agora.data.onionProxy
+import com.newoether.agora.data.onionSearchEnabled
+import com.newoether.agora.data.setOnionFetchEnabled
+import com.newoether.agora.data.setOnionProxy
+import com.newoether.agora.data.setOnionSearchEnabled
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.text.input.TextFieldState
