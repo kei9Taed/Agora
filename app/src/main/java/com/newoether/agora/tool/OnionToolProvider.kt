@@ -7,7 +7,6 @@ import com.newoether.agora.api.ToolParameters
 import com.newoether.agora.api.ToolProperty
 import com.newoether.agora.sandbox.SandboxManager
 import com.newoether.agora.sandbox.SandboxManagerFactory
-import com.newoether.agora.util.Constants
 import com.newoether.agora.viewmodel.GenerationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -86,7 +85,7 @@ class OnionToolProvider(
         val proxy = ctx.onionProxy.ifBlank { "localhost:9050" }
         return@withContext try {
             when (name) {
-                "onion_search" -> executeSearch(args, proxy, manager, ctx)
+                "onion_search" -> executeSearch(args, proxy, manager)
                 "onion_web_fetch" -> executeFetch(args, proxy, manager)
                 else -> errorJson("unknown_tool", name)
             }
@@ -99,7 +98,6 @@ class OnionToolProvider(
         args: JsonObject,
         proxy: String,
         manager: SandboxManager,
-        ctx: GenerationContext,
     ): String {
         val query = (args["query"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
             ?: return errorJson("no_query", "The query parameter is required.")

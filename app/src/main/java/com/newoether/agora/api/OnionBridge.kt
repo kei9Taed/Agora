@@ -3,7 +3,6 @@ package com.newoether.agora.api
 import android.util.Base64
 import com.newoether.agora.sandbox.SandboxManager
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
@@ -113,11 +112,31 @@ internal class OnionBridge(private val sandbox: SandboxManager) {
             import re
             import sys
             import urllib.parse
+            from html import unescape
             from html.parser import HTMLParser
 
-            AHMIA_ONION = "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/search/"
-            AHMIA_CLEAR = "https://ahmia.fi/search/"
-            ONIONLAND = "https://onionland.io/search"
+            AHMIA_ONION = "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion"
+            AHMIA_CLEAR = "https://ahmia.fi"
+            ONIONLAND = "https://onionland.io/scrape.php"
+
+
+            class SearchFormFields(HTMLParser):
+                def __init__(self):
+                    super().__init__()
+                    self.in_search_form = False
+                    self.fields = {}
+
+                def handle_starttag(self, tag, attrs):
+                    attrs = dict(attrs)
+                    if tag == "form" and attrs.get("id") == "searchForm":
+                        self.in_search_form = True
+                    elif (tag == "input" and self.in_search_form and
+                          attrs.get("type", "").lower() == "hidden" and attrs.get("name")):
+                        self.fields[attrs["name"]] = attrs.get("value", "")
+
+                def handle_endtag(self, tag):
+                    if tag == "form" and self.in_search_form:
+                        self.in_search_form = False
 
 
             def b64(value):
@@ -128,70 +147,107 @@ internal class OnionBridge(private val sandbox: SandboxManager) {
                 raw = re.sub(r"<script[\s\S]*?</script>", " ", raw, flags=re.I)
                 raw = re.sub(r"<style[\s\S]*?</style>", " ", raw, flags=re.I)
                 raw = re.sub(r"<[^>]+>", " ", raw)
-                raw = raw.replace("&amp;", "&").replace("&quot;", '"')
-                raw = raw.replace("&#x27;", "'").replace("&#39;", "'")
-                raw = raw.replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
-                raw = raw.replace("&hellip;", "…")
-                return re.sub(r"\s+", " ", raw).strip()
+                return re.sub(r"\s+", " ", unescape(raw)).strip()
+
+
+            def normalize_result_url(raw):
+                url = unescape(raw.strip())
+                if url.startswith("//"):
+                    url = "http:" + url
+                if "/search/redirect?" in url:
+                    query = urllib.parse.urlsplit(url).query
+                    url = urllib.parse.parse_qs(query).get("redirect_url", [""])[0]
+                return url
+
+
+            def is_onion_url(url):
+                try:
+                    return (urllib.parse.urlsplit(url).hostname or "").lower().endswith(".onion")
+                except ValueError:
+                    return False
+
+
+            def result_description(html, position, kind):
+                tail = html[position:position + 5000]
+                if kind == "ahmia":
+                    tail = tail.split("</li>", 1)[0]
+                    match = re.search(r"<p[^>]*>([\s\S]*?)</p>", tail, re.I)
+                else:
+                    match = re.search(
+                        r"<div[^>]*class=[\"\'][^\"\']*\bdesc\b[^\"\']*[\"\'][^>]*>([\s\S]*?)</div>",
+                        tail, re.I,
+                    )
+                description = text_of(match.group(1)) if match else ""
+                if description == "No description provided":
+                    description = ""
+                return description[:1000]
 
 
             def parse_results(html, limit):
-                # Ahmia and Onionland both wrap results in anchors whose class mentions
-                # "result" or "title"; anything else is a navigation link, not a result.
                 out = []
-                for match in re.finditer(r'<a\s([^>]*)>([\s\S]*?)</a>', html):
+                seen = set()
+                for match in re.finditer(r"<a\s([^>]*)>([\s\S]*?)</a>", html, re.I):
                     attrs = match.group(1)
-                    href_match = re.search(r'href=["\']([^"\']+)["\']', attrs)
-                    class_match = re.search(r'class=["\']([^"\']*)["\']', attrs)
-                    if not href_match or not class_match:
+                    href_match = re.search(r"href=[\"\']([^\"\']+)[\"\']", attrs, re.I)
+                    class_match = re.search(r"class=[\"\']([^\"\']*)[\"\']", attrs, re.I)
+                    if not href_match:
                         continue
-                    classes_l = class_match.group(1).lower()
-                    if "result" not in classes_l and "title" not in classes_l:
+                    raw_url = unescape(href_match.group(1))
+                    classes = class_match.group(1).lower() if class_match else ""
+                    is_ahmia = "/search/redirect?" in raw_url
+                    is_onionland = "onionrecord" in classes
+                    is_generic = "result" in classes or "title" in classes
+                    if not (is_ahmia or is_onionland or is_generic):
                         continue
-                    url = href_match.group(1)
+                    url = normalize_result_url(raw_url)
                     title = text_of(match.group(2))
-                    if not title or not url:
+                    if not title or not is_onion_url(url) or url in seen:
                         continue
-                    if url.startswith("//"):
-                        url = "http:" + url
-                    out.append({"title": title, "url": url, "description": ""})
-                    if len(out) >= limit:
-                        break
-                if out:
-                    return out
-                # Fallback for Ahmia's minimal theme: plain result list items.
-                for match in re.finditer(
-                    r'<a\s[^>]*class="[^"]*(?:result|title)[^"]*"[^>]*>([\s\S]*?)</a>',
-                    html,
-                ):
-                    title = text_of(match.group(1))
-                    if title:
-                        out.append({"title": title, "url": "", "description": ""})
+                    kind = "ahmia" if is_ahmia else "onionland"
+                    description = result_description(html, match.end(), kind)
+                    out.append({"title": title, "url": url, "description": description})
+                    seen.add(url)
                     if len(out) >= limit:
                         break
                 return out
 
 
+            def ahmia_response(base, query, session):
+                home = session.get(base + "/", timeout=60)
+                if home.status_code != 200:
+                    return home
+                form = SearchFormFields()
+                form.feed(home.text)
+                params = dict(form.fields)
+                params["q"] = query
+                return session.get(base + "/search/", params=params, timeout=90)
+
+
             def run_search(query, limit, session):
                 endpoints = [
-                    (AHMIA_ONION, {"q": query}),
-                    (AHMIA_CLEAR, {"q": query}),
-                    (ONIONLAND, {"q": query}),
+                    ("ahmia_onion", AHMIA_ONION, "ahmia"),
+                    ("ahmia", AHMIA_CLEAR, "ahmia"),
+                    ("onionland", ONIONLAND, "onionland"),
                 ]
                 errors = []
-                for url, params in endpoints:
+                for provider, url, kind in endpoints:
                     try:
-                        response = session.get(url, params=params, timeout=90)
+                        if kind == "ahmia":
+                            response = ahmia_response(url, query, session)
+                            source = url + "/search/"
+                        else:
+                            response = session.get(url, params={"page": 1, "q": query}, timeout=90)
+                            source = url
                         if response.status_code != 200:
-                            errors.append(f"{url}: HTTP {response.status_code}")
+                            errors.append(f"{provider}: HTTP {response.status_code}")
                             continue
                         results = parse_results(response.text, limit)
                         if results:
-                            return {"type": "onion_search", "query": query, "source": url,
-                                    "results": results}
-                        errors.append(f"{url}: no parsable results")
+                            return {"type": "onion_search", "query": query, "provider": provider,
+                                    "source": source, "results": results}
+                        errors.append(f"{provider}: no parsable results")
                     except Exception as exc:
-                        errors.append(f"{url}: {exc}")
+                        errors.append(f"{provider}: {exc}")
                 return {"type": "onion_search", "query": query, "error": "all_endpoints_failed",
                         "message": "; ".join(errors)[:600], "results": []}
 
@@ -213,18 +269,24 @@ internal class OnionBridge(private val sandbox: SandboxManager) {
 
 
             def main():
-                mode = sys.argv[1]
-                value = b64(sys.argv[2])
-                second = b64(sys.argv[3])
-                proxy = b64(sys.argv[4]) or "localhost:9050"
-                proxies = {"http": "socks5h://" + proxy, "https": "socks5h://" + proxy}
-                from curl_cffi import requests
-                session = requests.Session(impersonate="chrome", proxies=proxies)
-                if mode == "search":
-                    payload = run_search(value, int(second), session)
-                else:
-                    payload = run_fetch(value, int(second), session)
-                print(json.dumps(payload))
+                try:
+                    mode = sys.argv[1]
+                    value = b64(sys.argv[2])
+                    second = b64(sys.argv[3])
+                    proxy = b64(sys.argv[4]) or "localhost:9050"
+                    proxy = re.sub(r"^socks5h?://", "", proxy)
+                    proxies = {"http": "socks5h://" + proxy, "https": "socks5h://" + proxy}
+                    from curl_cffi import requests
+                    session = requests.Session(impersonate="chrome", proxies=proxies)
+                    if mode == "search":
+                        payload = run_search(value, int(second), session)
+                    elif mode == "fetch":
+                        payload = run_fetch(value, int(second), session)
+                    else:
+                        payload = {"type": "onion", "error": "bad_mode"}
+                    print(json.dumps(payload))
+                except Exception as exc:
+                    print(json.dumps({"type": "onion", "error": "bridge_error", "message": str(exc)[:400]}))
 
 
             if __name__ == "__main__":
