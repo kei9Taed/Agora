@@ -131,7 +131,6 @@ class SettingsManager(internal val context: Context) {
         try { json.decodeFromString<List<EmbeddingModelConfig>>(jsonStr) } catch (e: Exception) { emptyList() }
     }
     val activeEmbeddingModelId: Flow<String> = context.dataStore.data.map { it[ACTIVE_EMBEDDING_MODEL_ID] ?: "" }
-
     val appLanguage: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "system" }
     val webSearchEnabled: Flow<Boolean> = context.dataStore.data.map { it[WEB_SEARCH_ENABLED] ?: true }
     val webSearchProvider: Flow<String> = context.dataStore.data.map {
@@ -142,7 +141,8 @@ class SettingsManager(internal val context: Context) {
     }
     val webSearchNumResults: Flow<Int> = context.dataStore.data.map { it[WEB_SEARCH_NUM_RESULTS] ?: 5 }
     val webSearchBaseUrl: Flow<String> = context.dataStore.data.map { it[WEB_SEARCH_BASE_URL] ?: "" }
-
+    internal val onionStore = OnionSettingsStore(context)
+    // ── Image generation ──────────────────────────────────────
     val imageQuality = ImageQualitySettingsStore(context.dataStore)
     val speechRecognition = SpeechRecognitionSettingsStore(context.dataStore)
     val textToSpeech = TextToSpeechSettingsStore(context.dataStore)

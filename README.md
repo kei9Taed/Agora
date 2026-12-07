@@ -9,7 +9,7 @@
   [![Platform: Android](https://img.shields.io/badge/Platform-Android-green.svg)](https://developer.android.com)
   [![Kotlin](https://img.shields.io/badge/Kotlin-Native-blue.svg)](https://kotlinlang.org/)
 
-  [Website](https://agora.newoether.com) · [User Manual](https://newo-ether.github.io/Agora/)
+  [Fork](https://github.com/kei9Taed/Agora) · [Releases](https://github.com/kei9Taed/Agora/releases) · [Upstream](https://github.com/newo-ether/Agora)
 
   <img src="assets/feature_graphic.png" alt="Agora — A BYOK AI app that takes back your data sovereignty." width="100%" />
 </div>
@@ -22,13 +22,27 @@
 
 ## Download
 
-[![F-Droid](https://img.shields.io/badge/F--Droid-Install-blue?logo=fdroid)](https://f-droid.org/packages/com.newoether.agora/)
+[![F-Droid](https://img.shields.io/badge/F--Droid-Upstream-blue?logo=fdroid)](https://f-droid.org/packages/com.newoether.agora/)
 &nbsp;&nbsp;
-[![Google Play](https://img.shields.io/badge/Google_Play-Install-blue?logo=google-play)](https://play.google.com/store/apps/details?id=com.newoether.agora)
+[![Google Play](https://img.shields.io/badge/Google_Play-Upstream-blue?logo=google-play)](https://play.google.com/store/apps/details?id=com.newoether.agora)
 &nbsp;&nbsp;
-[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-blue?logo=github)](https://github.com/newo-ether/Agora/releases)
+[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-blue?logo=github)](https://github.com/kei9Taed/Agora/releases)
 
 Agora is an open-source Android client for using your own model accounts and endpoints. It stores conversations locally, sends model requests directly to the selected provider, supports non-linear message branches and Context Compact, and can extend agent runs with MCP, automation, search, memory, local models, and remote shell tools.
+
+## This fork
+
+Personal build of [Agora](https://github.com/newo-ether/Agora) maintained by **kei9Taed**. It tracks upstream releases and adds:
+
+- **DuckDuckGo scraping from `html.duckduckgo.com`** with a browser User-Agent and real pagination — the `lite/` endpoint answers a custom UA with a CAPTCHA;
+- **provider failover** for `web_search` (`exa → duckduckgo → duckduckgo_cffi`, then keyed providers), with every failed attempt reported in `attempts[]`;
+- a **`duckduckgo_cffi` provider** that runs `curl_cffi` inside the Local Sandbox for networks where the TLS fingerprint is what gets rejected;
+- **signed release builds** published by GitHub Actions on every `v*` tag.
+
+Releases: <https://github.com/kei9Taed/Agora/releases>
+
+The changes in this fork are written by **DeepSeek V4.1 Flash** acting as the repository's coding agent, reviewed and shipped by **kei9Taed**.
+
 
 ## Screenshots
 

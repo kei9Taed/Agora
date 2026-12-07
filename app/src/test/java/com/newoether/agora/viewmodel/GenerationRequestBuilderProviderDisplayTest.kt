@@ -661,7 +661,6 @@ internal class RequestBuilderFixture(
     private val provider = mockk<com.newoether.agora.api.LlmProvider>()
 
     val builder: GenerationRequestBuilder
-
     init {
         val prompt = SystemPromptEntry(
             id = PROMPT_ID,
@@ -754,6 +753,9 @@ internal class RequestBuilderFixture(
         every { settings.webSearchProvider } returns MutableStateFlow("duckduckgo")
         every { settings.webSearchNumResults } returns MutableStateFlow(5)
         every { settings.webSearchBaseUrl } returns MutableStateFlow("")
+        every { settings.onionSearchEnabled } returns MutableStateFlow(false)
+        every { settings.onionFetchEnabled } returns MutableStateFlow(false)
+        every { settings.onionProxy } returns MutableStateFlow("localhost:9050")
         every { settings.imageGenEnabled } returns MutableStateFlow(false)
         every { settings.imageGenSize } returns MutableStateFlow("1024x1024")
         every { settings.automationToolsEnabled } returns MutableStateFlow(true)

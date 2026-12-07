@@ -577,4 +577,14 @@
     <string name="install_guide_run_command">명령 복사 및 실행</string>
     <string name="conch_guide_finish">설치 프로그램이 표시한 서비스 주소와 API 키로 기기를 추가하세요.</string>
     <string name="filo_guide_finish">안내에 따라 Windows 계정과 소스를 선택한 후, 설치 프로그램이 표시한 서비스 URL과 액세스 토큰으로 기기를 추가하세요.</string>
+
+    <!-- Tor / Darknet -->
+    <string name="onion_section_title">Tor / Darknet</string>
+    <string name="onion_search_toggle">Onion search (Ahmia)</string>
+    <string name="onion_search_desc">Search Tor hidden services via Ahmia with Onionland as fallback, through your Tor SOCKS proxy</string>
+    <string name="onion_proxy_label">Tor SOCKS proxy</string>
+    <string name="onion_proxy_hint">localhost:9050</string>
+    <string name="onion_proxy_desc">host:port of your Tor SOCKS proxy (Orbot default on this device). Required for onion_search and onion_web_fetch.</string>
+    <string name="onion_fetch_toggle">Fetch pages through Tor</string>
+    <string name="onion_fetch_desc">Enable the onion_web_fetch tool for .onion and clearnet URLs through the same proxy</string>
 </resources>
