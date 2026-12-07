@@ -38,7 +38,7 @@ data class GenerationContext(
     val webSearchProvider: String = "duckduckgo",
     val webSearchNumResults: Int = 5,
     val webSearchBaseUrl: String = "",
-    /** Enables the onion_search / onion_web_fetch tools (Ahmia via a user SOCKS proxy). */
+    /** Enables onion_search through Ahmia via a user SOCKS proxy. */
     val onionSearchEnabled: Boolean = false,
     /** Allows fetching arbitrary .onion / clearnet URLs through the same proxy. */
     val onionFetchEnabled: Boolean = false,

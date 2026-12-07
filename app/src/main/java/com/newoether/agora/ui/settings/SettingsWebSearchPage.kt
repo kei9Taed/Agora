@@ -260,73 +260,71 @@ fun SettingsWebSearchPage(viewModel: ChatViewModel, onBack: () -> Unit) {
                     })
                 }
 
-                if (webSearchEnabled) {
-                    SettingsGroup(title = stringResource(R.string.onion_section_title), items = buildList {
-                        add {
-                            SettingsItem(
-                                headlineContent = { Text(stringResource(R.string.onion_search_toggle)) },
-                                supportingContent = { Text(stringResource(R.string.onion_search_desc)) },
-                                leadingContent = { Icon(Icons.Rounded.Language, null, tint = MaterialTheme.colorScheme.primary) },
-                                trailingContent = {
-                                    Switch(
-                                        checked = onionSearchEnabled,
-                                        onCheckedChange = { viewModel.settings.setOnionSearchEnabled(it) },
-                                    )
-                                },
-                                modifier = Modifier.clickable { viewModel.settings.setOnionSearchEnabled(!onionSearchEnabled) },
-                            )
-                        }
-                        add {
-                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
-                                Text(
-                                    stringResource(R.string.onion_proxy_label),
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                SettingsGroup(title = stringResource(R.string.onion_section_title), items = buildList {
+                    add {
+                        SettingsItem(
+                            headlineContent = { Text(stringResource(R.string.onion_search_toggle)) },
+                            supportingContent = { Text(stringResource(R.string.onion_search_desc)) },
+                            leadingContent = { Icon(Icons.Rounded.Language, null, tint = MaterialTheme.colorScheme.primary) },
+                            trailingContent = {
+                                Switch(
+                                    checked = onionSearchEnabled,
+                                    onCheckedChange = { viewModel.settings.setOnionSearchEnabled(it) },
                                 )
-                                val proxyState = remember { TextFieldState(onionProxy) }
-                                LaunchedEffect(onionProxy) {
-                                    val current = proxyState.text.toString()
-                                    if (onionProxy.isNotEmpty() && onionProxy != current) {
-                                        proxyState.edit { replace(0, length, onionProxy) }
-                                    }
+                            },
+                            modifier = Modifier.clickable { viewModel.settings.setOnionSearchEnabled(!onionSearchEnabled) },
+                        )
+                    }
+                    add {
+                        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+                            Text(
+                                stringResource(R.string.onion_proxy_label),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            val proxyState = remember { TextFieldState(onionProxy) }
+                            LaunchedEffect(onionProxy) {
+                                val current = proxyState.text.toString()
+                                if (onionProxy.isNotEmpty() && onionProxy != current) {
+                                    proxyState.edit { replace(0, length, onionProxy) }
                                 }
-                                LaunchedEffect(proxyState.text) {
-                                    delay(500)
-                                    viewModel.settings.setOnionProxy(proxyState.text.toString())
-                                }
-                                Box(modifier = Modifier.noOpBringIntoView().padding(top = 8.dp)) {
-                                    OutlinedTextField(
-                                        state = proxyState,
-                                        placeholder = { Text(stringResource(R.string.onion_proxy_hint)) },
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                                    )
-                                }
-                                Text(
-                                    stringResource(R.string.onion_proxy_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.padding(top = 6.dp),
+                            }
+                            LaunchedEffect(proxyState.text) {
+                                delay(500)
+                                viewModel.settings.setOnionProxy(proxyState.text.toString())
+                            }
+                            Box(modifier = Modifier.noOpBringIntoView().padding(top = 8.dp)) {
+                                OutlinedTextField(
+                                    state = proxyState,
+                                    placeholder = { Text(stringResource(R.string.onion_proxy_hint)) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 )
                             }
-                        }
-                        add {
-                            SettingsItem(
-                                headlineContent = { Text(stringResource(R.string.onion_fetch_toggle)) },
-                                supportingContent = { Text(stringResource(R.string.onion_fetch_desc)) },
-                                leadingContent = { Icon(Icons.Rounded.Api, null, tint = MaterialTheme.colorScheme.primary) },
-                                trailingContent = {
-                                    Switch(
-                                        checked = onionFetchEnabled,
-                                        onCheckedChange = { viewModel.settings.setOnionFetchEnabled(it) },
-                                    )
-                                },
-                                modifier = Modifier.clickable { viewModel.settings.setOnionFetchEnabled(!onionFetchEnabled) },
+                            Text(
+                                stringResource(R.string.onion_proxy_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.padding(top = 6.dp),
                             )
                         }
-                    })
-                }
+                    }
+                    add {
+                        SettingsItem(
+                            headlineContent = { Text(stringResource(R.string.onion_fetch_toggle)) },
+                            supportingContent = { Text(stringResource(R.string.onion_fetch_desc)) },
+                            leadingContent = { Icon(Icons.Rounded.Api, null, tint = MaterialTheme.colorScheme.primary) },
+                            trailingContent = {
+                                Switch(
+                                    checked = onionFetchEnabled,
+                                    onCheckedChange = { viewModel.settings.setOnionFetchEnabled(it) },
+                                )
+                            },
+                            modifier = Modifier.clickable { viewModel.settings.setOnionFetchEnabled(!onionFetchEnabled) },
+                        )
+                    }
+                })
             }
 
             if (showDocFab) { Spacer(modifier = Modifier.height(80.dp)) }

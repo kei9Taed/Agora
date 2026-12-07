@@ -213,14 +213,14 @@ internal class OnionBridge(private val sandbox: SandboxManager) {
 
 
             def ahmia_response(base, query, session):
-                home = session.get(base + "/", timeout=60)
+                home = session.get(base + "/", timeout=20)
                 if home.status_code != 200:
                     return home
                 form = SearchFormFields()
                 form.feed(home.text)
                 params = dict(form.fields)
                 params["q"] = query
-                return session.get(base + "/search/", params=params, timeout=90)
+                return session.get(base + "/search/", params=params, timeout=40)
 
 
             def run_search(query, limit, session):
@@ -236,7 +236,7 @@ internal class OnionBridge(private val sandbox: SandboxManager) {
                             response = ahmia_response(url, query, session)
                             source = url + "/search/"
                         else:
-                            response = session.get(url, params={"page": 1, "q": query}, timeout=90)
+                            response = session.get(url, params={"page": 1, "q": query}, timeout=30)
                             source = url
                         if response.status_code != 200:
                             errors.append(f"{provider}: HTTP {response.status_code}")
