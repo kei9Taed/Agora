@@ -570,4 +570,14 @@
     <string name="install_guide_run_command">Скопируйте и выполните команду</string>
     <string name="conch_guide_finish">Добавьте устройство, указав адрес службы и ключ API из установщика.</string>
     <string name="filo_guide_finish">По запросу выберите учётную запись Windows и источники. Затем добавьте устройство, указав URL службы и токен доступа из установщика.</string>
+
+    <!-- Tor / Darknet -->
+    <string name="onion_section_title">Tor / Darknet</string>
+    <string name="onion_search_toggle">Onion-поиск (Ahmia)</string>
+    <string name="onion_search_desc">Поиск по скрытым сервисам Tor через Ahmia с фолбэком на Onionland, через ваш Tor SOCKS-прокси</string>
+    <string name="onion_proxy_label">Tor SOCKS-прокси</string>
+    <string name="onion_proxy_hint">localhost:9050</string>
+    <string name="onion_proxy_desc">host:port вашего Tor SOCKS-прокси (Orbot на этом устройстве по умолчанию). Нужен для onion_search и onion_web_fetch.</string>
+    <string name="onion_fetch_toggle">Загрузка страниц через Tor</string>
+    <string name="onion_fetch_desc">Разрешить инструменту onion_web_fetch открывать .onion и clearnet URL через тот же прокси</string>
 </resources>

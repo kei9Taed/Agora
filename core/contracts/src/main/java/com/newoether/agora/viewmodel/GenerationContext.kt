@@ -38,6 +38,12 @@ data class GenerationContext(
     val webSearchProvider: String = "duckduckgo",
     val webSearchNumResults: Int = 5,
     val webSearchBaseUrl: String = "",
+    /** Enables onion_search through Ahmia via a user SOCKS proxy. */
+    val onionSearchEnabled: Boolean = false,
+    /** Allows fetching arbitrary .onion / clearnet URLs through the same proxy. */
+    val onionFetchEnabled: Boolean = false,
+    /** host:port of the user's Tor SOCKS proxy (Orbot default). */
+    val onionProxy: String = "localhost:9050",
     val imageGenEnabled: Boolean = false,
     val askUserEnabled: Boolean = false,
     val askUserTimeoutMinutes: Int = com.newoether.agora.data.DEFAULT_ASK_USER_TIMEOUT_MINUTES,

@@ -570,4 +570,14 @@
     <string name="install_guide_run_command">Copier et exécuter la commande</string>
     <string name="conch_guide_finish">Ajoutez l’appareil avec l’adresse du service et la clé API fournies par l’installateur.</string>
     <string name="filo_guide_finish">À l’invite, choisissez le compte Windows et les sources. Ajoutez ensuite l’appareil avec l’URL du service et le jeton d’accès fournis par l’installateur.</string>
+
+    <!-- Tor / Darknet -->
+    <string name="onion_section_title">Tor / Darknet</string>
+    <string name="onion_search_toggle">Onion search (Ahmia)</string>
+    <string name="onion_search_desc">Search Tor hidden services via Ahmia with Onionland as fallback, through your Tor SOCKS proxy</string>
+    <string name="onion_proxy_label">Tor SOCKS proxy</string>
+    <string name="onion_proxy_hint">localhost:9050</string>
+    <string name="onion_proxy_desc">host:port of your Tor SOCKS proxy (Orbot default on this device). Required for onion_search and onion_web_fetch.</string>
+    <string name="onion_fetch_toggle">Fetch pages through Tor</string>
+    <string name="onion_fetch_desc">Enable the onion_web_fetch tool for .onion and clearnet URLs through the same proxy</string>
 </resources>

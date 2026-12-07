@@ -142,7 +142,7 @@ class SettingsManager(private val context: Context) {
     }
     val webSearchNumResults: Flow<Int> = context.dataStore.data.map { it[WEB_SEARCH_NUM_RESULTS] ?: 5 }
     val webSearchBaseUrl: Flow<String> = context.dataStore.data.map { it[WEB_SEARCH_BASE_URL] ?: "" }
-
+    internal val onionStore = OnionSettingsStore(context)
     // ── Image generation ──────────────────────────────────────
     val imageQuality = ImageQualitySettingsStore(context.dataStore)
     val speechRecognition = SpeechRecognitionSettingsStore(context.dataStore)
