@@ -111,16 +111,10 @@ class SettingsRepository(
     val maxContextWindow: StateFlow<Int> =
         publication.hot(settingsManager.maxContextWindow, ContextBudget.DEFAULT_TOKENS)
     val visualizeContextRollout: StateFlow<Boolean> = publication.hot(settingsManager.visualizeContextRollout, false)
-    val contextCompactEnabled: StateFlow<Boolean> = publication.hot(
-        settingsManager.contextCompactEnabled,
-        DEFAULT_CONTEXT_COMPACT_ENABLED,
-    )
+    val contextCompactEnabled: StateFlow<Boolean> = publication.hot(settingsManager.contextCompactEnabled, DEFAULT_CONTEXT_COMPACT_ENABLED)
     val contextCompactModel: StateFlow<String?> = publication.hot(settingsManager.contextCompactModel, null)
     val contextCompactPrompt: StateFlow<String> = publication.hot(settingsManager.contextCompactPrompt, BuiltInPrompts.CONTEXT_COMPACT_SYSTEM)
-    val contextCompactRetainCount: StateFlow<Int> = publication.hot(
-        settingsManager.contextCompactRetainCount,
-        DEFAULT_CONTEXT_COMPACT_RETAIN_COUNT,
-    )
+    val contextCompactRetainCount: StateFlow<Int> = publication.hot(settingsManager.contextCompactRetainCount, DEFAULT_CONTEXT_COMPACT_RETAIN_COUNT)
     val contextCompactPreserveSystemPrompt: StateFlow<Boolean> =
         publication.hot(settingsManager.contextCompactPreserveSystemPrompt, DEFAULT_CONTEXT_COMPACT_PRESERVE_SYSTEM_PROMPT)
     val contextCompactThresholdPercent: StateFlow<Int> = publication.hot(
@@ -173,6 +167,9 @@ class SettingsRepository(
     val webSearchApiKeys: StateFlow<Map<String, String>> = publication.hot(settingsManager.webSearchApiKeys, emptyMap())
     val webSearchNumResults: StateFlow<Int> = publication.hot(settingsManager.webSearchNumResults, 5)
     val webSearchBaseUrl: StateFlow<String> = publication.hot(settingsManager.webSearchBaseUrl, "")
+    val onionSearchEnabled: StateFlow<Boolean> = publication.hot(settingsManager.onionStore.searchEnabled, false)
+    val onionFetchEnabled: StateFlow<Boolean> = publication.hot(settingsManager.onionStore.fetchEnabled, false)
+    val onionProxy: StateFlow<String> = publication.hot(settingsManager.onionStore.proxy, "localhost:9050")
     val imageQuality = publication.hot(settingsManager.imageQuality.settings, com.newoether.agora.data.ImageQualitySettings())
     fun updateImageQuality(mode: String? = null, customMaxLongEdge: Int? = null, customJpegQuality: Int? = null) = scope.launch {
         settingsManager.imageQuality.update(mode, customMaxLongEdge, customJpegQuality)
@@ -637,6 +634,9 @@ class SettingsRepository(
     fun setWebSearchApiKey(provider: String, apiKey: String) = scope.launch { settingsManager.saveWebSearchApiKey(provider, apiKey) }
     fun setWebSearchNumResults(n: Int) = scope.launch { settingsManager.saveWebSearchNumResults(n) }
     fun setWebSearchBaseUrl(url: String) = scope.launch { settingsManager.saveWebSearchBaseUrl(url) }
+    fun setOnionSearchEnabled(enabled: Boolean) = scope.launch { settingsManager.onionStore.saveSearch(enabled) }
+    fun setOnionFetchEnabled(enabled: Boolean) = scope.launch { settingsManager.onionStore.saveFetch(enabled) }
+    fun setOnionProxy(proxy: String) = scope.launch { settingsManager.onionStore.saveProxy(proxy) }
     fun setImageGenEnabled(enabled: Boolean) = scope.launch { settingsManager.saveImageGenEnabled(enabled) }
     fun setImageGenModel(model: String?) = scope.launch { settingsManager.saveImageGenModel(model) }
     fun setImageGenSize(size: String) = scope.launch { settingsManager.saveImageGenSize(size) }
