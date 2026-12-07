@@ -1,6 +1,7 @@
 package com.newoether.agora.viewmodel
 
 import android.app.Application
+import com.newoether.agora.data.dataStore
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,8 +15,6 @@ import com.newoether.agora.data.MemoryManager
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.forDisplay
 import com.newoether.agora.data.replaceCustomProviderIdsForDisplay
-
-
 import com.newoether.agora.data.repository.ConversationRepository
 import com.newoether.agora.data.repository.observeConversationTodo
 import com.newoether.agora.data.repository.observeDrawerGeneratingConversationIds
@@ -138,6 +137,13 @@ class ChatViewModel(
         scope = viewModelScope,
         emitSnackbar = { emitSnackbar(it) },
     )
+    /** Text-to-speech settings and the single assistant playback session. */
+    val speechOutput = SpeechOutputController(
+        context = appContext,
+        store = settingsManager.textToSpeech,
+        scope = viewModelScope,
+        emitSnackbar = { emitSnackbar(it) },
+    )
 
     /**
      * Data export/import orchestration (native backup + Claude + GPT formats).
@@ -248,8 +254,12 @@ class ChatViewModel(
         // The runtime is process-scoped while this ViewModel is not; detaching the phone client
         // releases every reference the runtime holds to this ViewModel graph.
         chatRuntime.clients.detach(phoneClient)
+        chatRuntime.requestBuilder.extraSystemPromptProvider = null
         dataControl.destroy()
+        voiceChat.release()
         speechInput.cancelAll()
+        speechOutput.releaseAll()
+        shellMarkdownMedia.release()
     }
 
     /** Nullable on purpose: the provider settings page recomposes one frame after a custom
@@ -625,8 +635,7 @@ class ChatViewModel(
         update: (ConversationSettings) -> ConversationSettings,
     ) = conversationWorkspaces.updateConversationSettings(convId ?: NEW_CHAT_WORKSPACE_ID, update)
 
-    val switchingScrollRequest: StateFlow<SwitchingScrollRequest?> =
-        selectionController.switchingScrollRequest
+    val switchingScrollRequest: StateFlow<SwitchingScrollRequest?> = selectionController.switchingScrollRequest
 
     fun completeSwitchingScroll(requestId: Long): Boolean =
         selectionController.completeSwitchingScroll(requestId)
@@ -634,8 +643,30 @@ class ChatViewModel(
     fun failSwitchingScroll(requestId: Long, reason: String) =
         selectionController.failSwitchingScroll(requestId, reason)
 
+    /** Full-duplex Voice Chat session orchestrator (VAD, Smart Turn v3.2, streaming TTS, live vision). */
+    val voiceChat: VoiceChatController by lazy {
+        VoiceChatController(
+            context = appContext,
+            scope = viewModelScope,
+            speechInput = speechInput,
+            speechOutput = speechOutput,
+            composer = conversationComposer,
+            composerSubmission = conversationComposerSubmission,
+            currentConversationId = currentConversationId,
+            messages = messages,
+            isLoading = isLoading,
+            stopGeneration = ::stopGeneration,
+            emitSnackbar = { emitSnackbar(it) },
+            callPreferences = VoiceCallPreferences(com.newoether.agora.data.VoiceCallSettingsStore(appContext.dataStore), viewModelScope),
+            appLanguage = { settings.appLanguage.value },
+        )
+    }
+
     init {
         chatRuntime.clients.attach(phoneClient)
+        chatRuntime.requestBuilder.extraSystemPromptProvider = { conversationId ->
+            voiceChat.extraSystemPromptFor(conversationId)
+        }
         startInitJobs()
         unreadGenerationAcknowledger.start()
         conversationUi.start()
@@ -689,7 +720,7 @@ class ChatViewModel(
         chatRuntime.conversationLifecycle.setPinned(id, pinned)
 
     fun generateTitle(conversationId: String) =
-        generationController.generateTitle(conversationId, phoneClient)
+        generationController.generateTitle(conversationId, phoneClient, includeReply = true)
 
     fun setConversationSystemPrompt(id: String, promptId: String?) =
         conversationWorkspaces.setSystemPrompt(id, promptId)
@@ -766,5 +797,4 @@ class ChatViewModel(
     fun computeProviderFingerprint(): String = providerModelSyncUi.computeFingerprint()
 
     fun fetchAvailableModels() = providerModelSyncUi.fetchAvailableModels()
-
 }

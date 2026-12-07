@@ -64,6 +64,10 @@
     <string name="img_save_failed">Error al guardar</string>
     <string name="img_info_dimensions">Dimensiones</string>
     <string name="img_info_size">Tamaño</string>
+    <string name="audio_action_save">Guardar en Música</string>
+    <string name="audio_saved">Guardado en Música</string>
+    <string name="audio_info_duration">Duración</string>
+    <string name="audio_info_format">Formato</string>
     <string name="custom_provider_name_label">Nombre del proveedor</string>
     <string name="custom_provider_name_error">El nombre ya existe o no es válido</string>
     <string name="custom_provider_url_error">La URL base es obligatoria</string>
@@ -251,7 +255,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">Terminal</string>
     <string name="shell_desc">Ejecución remota de comandos de shell</string>
-    <string name="shell_enable">Activar herramienta de shell</string>
+    <string name="shell_enable">Activar herramientas de shell</string>
     <string name="shell_enable_desc">Permite que el modelo ejecute comandos de shell en servidores remotos</string>
     <string name="shell_device_name">Nombre</string>
     <string name="shell_device_name_hint">Mi servidor</string>
@@ -458,6 +462,9 @@
     <string name="parse_inline_dollar_math_desc">Si está desactivado, las expresiones con un solo símbolo de dólar como $ x $ permanecen como texto normal. Los demás delimitadores matemáticos no cambian.</string>
     <string name="auto_wrap_code_blocks">Ajustar bloques de código automáticamente</string>
     <string name="auto_wrap_code_blocks_desc">Las líneas largas dentro de los bloques de código se ajustan en lugar de desplazarse horizontalmente.</string>
+    <string name="code_block_font_size">Tamaño de fuente de código</string>
+    <string name="code_block_font_size_desc">Ajusta el tamaño del texto dentro de los bloques de código independientes del chat.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">Reducir movimiento</string>
     <string name="reduce_motion_desc">Reduce el movimiento continuo y los desplazamientos espaciales amplios, y conserva los fundidos, los gestos directos y la información de estado útil.</string>
 

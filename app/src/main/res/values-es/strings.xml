@@ -280,8 +280,10 @@
     <string name="options">Opciones</string>
     <string name="video_thumbnail">Miniatura del vídeo</string>
     <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
     <string name="video_preview">Vista previa del vídeo</string>
     <string name="video_playback_failed">No se puede reproducir este vídeo. Puede que falte el archivo o esté dañado.</string>
+    <string name="audio_playback_failed">No se puede reproducir este audio. Puede que falte el archivo o esté dañado.</string>
     <string name="total_tokens">Total: %1$d tokens</string>
     <string name="welcome_to_agora">Bienvenido a Agora.</string>
     <string name="database_incompatible">Base de datos incompatible</string>
@@ -906,6 +908,7 @@
     <string name="markdown_link_file_missing">Archivo no encontrado</string>
     <string name="markdown_link_file_unavailable">No se puede abrir este archivo</string>
     <string name="markdown_link_file_downloading">Descargando archivo…</string>
+    <string name="markdown_audio_downloading">Descargando %1$d%%…</string>
     <string name="markdown_link_file_downloaded">Descargado</string>
     <string name="markdown_link_file_too_large">El archivo supera los 512 MB</string>
     <string name="markdown_link_shared_storage_required">Concede acceso a todos los archivos para abrir enlaces de almacenamiento compartido</string>

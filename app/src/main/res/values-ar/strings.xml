@@ -280,8 +280,10 @@
     <string name="options">الخيارات</string>
     <string name="video_thumbnail">صورة مصغّرة للفيديو</string>
     <string name="play">تشغيل</string>
+    <string name="pause">إيقاف مؤقت</string>
     <string name="video_preview">معاينة الفيديو</string>
     <string name="video_playback_failed">تعذّر تشغيل هذا الفيديو. قد يكون الملف مفقودًا أو تالفًا.</string>
+    <string name="audio_playback_failed">تعذّر تشغيل هذا الصوت. قد يكون الملف مفقودًا أو تالفًا.</string>
     <string name="total_tokens">الإجمالي: %1$d رمز</string>
     <string name="welcome_to_agora">مرحبًا بك في Agora.</string>
     <string name="database_incompatible">قاعدة البيانات غير متوافقة</string>
@@ -906,6 +908,7 @@
     <string name="markdown_link_file_missing">لم يتم العثور على الملف</string>
     <string name="markdown_link_file_unavailable">لا يمكن فتح هذا الملف</string>
     <string name="markdown_link_file_downloading">جارٍ تنزيل الملف…</string>
+    <string name="markdown_audio_downloading">جارٍ التنزيل %1$d%%…</string>
     <string name="markdown_link_file_downloaded">تم التنزيل</string>
     <string name="markdown_link_file_too_large">حجم الملف أكبر من 512 ميغابايت</string>
     <string name="markdown_link_shared_storage_required">امنح إذن الوصول إلى جميع الملفات لفتح روابط وحدة التخزين المشتركة</string>

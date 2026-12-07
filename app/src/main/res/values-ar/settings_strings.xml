@@ -64,6 +64,10 @@
     <string name="img_save_failed">فشل الحفظ</string>
     <string name="img_info_dimensions">الأبعاد</string>
     <string name="img_info_size">الحجم</string>
+    <string name="audio_action_save">حفظ في الموسيقى</string>
+    <string name="audio_saved">تم الحفظ في الموسيقى</string>
+    <string name="audio_info_duration">المدة</string>
+    <string name="audio_info_format">التنسيق</string>
     <string name="custom_provider_name_label">اسم المزوّد</string>
     <string name="custom_provider_name_error">الاسم موجود بالفعل أو غير صالح</string>
     <string name="custom_provider_url_error">عنوان URL الأساسي مطلوب</string>
@@ -251,7 +255,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">الصدفة</string>
     <string name="shell_desc">تنفيذ أوامر الصدفة عن بُعد</string>
-    <string name="shell_enable">تفعيل أداة الصدفة</string>
+    <string name="shell_enable">تفعيل أدوات الصدفة</string>
     <string name="shell_enable_desc">السماح للنموذج بتنفيذ أوامر الصدفة عبر الخوادم البعيدة</string>
     <string name="shell_device_name">الاسم</string>
     <string name="shell_device_name_hint">خادمي</string>
@@ -458,6 +462,9 @@
     <string name="parse_inline_dollar_math_desc">عند التعطيل، تبقى التعبيرات المحاطة بعلامة دولار واحدة مثل $ x $ كنص عادي. محددات الرياضيات الأخرى لا تتأثر.</string>
     <string name="auto_wrap_code_blocks">لف الأسطر تلقائياً في كتل التعليمات البرمجية</string>
     <string name="auto_wrap_code_blocks_desc">لف الأسطر الطويلة داخل كتل التعليمات البرمجية بدلاً من تمريرها أفقياً.</string>
+    <string name="code_block_font_size">حجم خط الكود</string>
+    <string name="code_block_font_size_desc">ضبط حجم النص داخل كتل التعليمات البرمجية المستقلة في المحادثة.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">تقليل الحركة</string>
     <string name="reduce_motion_desc">يقلّل الحركة المستمرة والانتقالات المكانية الكبيرة مع الإبقاء على التلاشي والإيماءات المباشرة وملاحظات الحالة المفيدة.</string>
 

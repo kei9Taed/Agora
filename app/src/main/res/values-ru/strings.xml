@@ -280,8 +280,10 @@
     <string name="options">Параметры</string>
     <string name="video_thumbnail">Эскиз видео</string>
     <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
     <string name="video_preview">Предпросмотр видео</string>
     <string name="video_playback_failed">Не удаётся воспроизвести это видео. Возможно, файл отсутствует или повреждён.</string>
+    <string name="audio_playback_failed">Не удаётся воспроизвести это аудио. Возможно, файл отсутствует или повреждён.</string>
     <string name="total_tokens">Всего: %1$d токенов</string>
     <string name="welcome_to_agora">Добро пожаловать в Agora.</string>
     <string name="database_incompatible">Несовместимая база данных</string>
@@ -906,6 +908,7 @@
     <string name="markdown_link_file_missing">Файл не найден</string>
     <string name="markdown_link_file_unavailable">Не удалось открыть этот файл</string>
     <string name="markdown_link_file_downloading">Скачивание файла…</string>
+    <string name="markdown_audio_downloading">Загрузка %1$d%%…</string>
     <string name="markdown_link_file_downloaded">Загружено</string>
     <string name="markdown_link_file_too_large">Файл больше 512 МБ</string>
     <string name="markdown_link_shared_storage_required">Предоставьте доступ ко всем файлам, чтобы открывать ссылки на общее хранилище</string>

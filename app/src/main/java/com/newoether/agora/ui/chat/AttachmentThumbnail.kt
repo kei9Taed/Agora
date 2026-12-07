@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
+import android.media.ThumbnailUtils
 import android.net.Uri
+import android.os.Build
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -60,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 import java.net.URI
 
 fun resolveAttachmentType(
@@ -442,22 +445,44 @@ private const val VIDEO_POSTER_MAX_WIDTH_PX = 512
 private val videoPosterCache =
     object : android.util.LruCache<String, Bitmap>(VIDEO_POSTER_CACHE_ENTRIES) {}
 
-private fun loadVideoPoster(context: Context, source: String): Bitmap? {
+internal fun cacheVideoPoster(source: String, bitmap: Bitmap) {
+    if (source.isNotBlank()) {
+        videoPosterCache.put(source, bitmap)
+    }
+}
+
+internal fun extractVideoPosterFrame(retriever: MediaMetadataRetriever): Bitmap? {
+    val durationMs = retriever.extractMetadata(
+        MediaMetadataRetriever.METADATA_KEY_DURATION,
+    )?.toLongOrNull() ?: 0L
+    // Skip a possibly black opening second, but fall back across strategies when a container
+    // has no sync keyframe near that timestamp.
+    val frameUs = (durationMs * 100L).coerceIn(0L, 2_000_000L)
+    val frame = retriever.getFrameAtTime(frameUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        ?: retriever.getFrameAtTime(frameUs, MediaMetadataRetriever.OPTION_CLOSEST)
+        ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST)
+        ?: retriever.getFrameAtTime(-1L)
+    return frame?.let(::scaledPoster)
+}
+
+internal fun loadVideoPoster(context: Context, source: String): Bitmap? {
     videoPosterCache.get(source)?.let { return it }
+    if (source.startsWith("http://", ignoreCase = true) || source.startsWith("https://", ignoreCase = true)) {
+        return com.newoether.agora.ui.chat.message.extractHttpVideoPoster(source)
+    }
     val retriever = MediaMetadataRetriever()
-    return try {
+    val decoded = try {
         when {
-            source.startsWith("/") -> retriever.setDataSource(source)
-            source.startsWith("file:", ignoreCase = true) -> retriever.setDataSource(URI(source).path)
+            source.startsWith("/") -> setLocalVideoDataSource(retriever, File(source))
+            source.startsWith("file:", ignoreCase = true) -> {
+                val path = URI(source).path
+                if (path != null) setLocalVideoDataSource(retriever, File(path))
+                else retriever.setDataSource(context.applicationContext, Uri.parse(source))
+            }
             else -> retriever.setDataSource(context.applicationContext, Uri.parse(source))
         }
-        val durationMs = retriever.extractMetadata(
-            MediaMetadataRetriever.METADATA_KEY_DURATION,
-        )?.toLongOrNull() ?: 0L
-        // Skip a possibly black opening second, but stay near the head of the clip.
-        val frameUs = (durationMs * 100L).coerceIn(0L, 2_000_000L)
-        retriever.getFrameAtTime(frameUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            ?.let(::scaledPoster)
+        extractVideoPosterFrame(retriever)
     } catch (_: Exception) {
         null
     } catch (_: OutOfMemoryError) {
@@ -465,6 +490,40 @@ private fun loadVideoPoster(context: Context, source: String): Bitmap? {
     } finally {
         runCatching { retriever.release() }
     }
+    return decoded ?: fallbackVideoThumbnail(source)
+}
+
+private fun setLocalVideoDataSource(retriever: MediaMetadataRetriever, file: File) {
+    if (!file.isFile || file.length() <= 0L) throw IllegalArgumentException("Missing video file")
+    try {
+        FileInputStream(file).use { input -> retriever.setDataSource(input.fd) }
+    } catch (_: Exception) {
+        retriever.setDataSource(file.absolutePath)
+    }
+}
+
+private fun fallbackVideoThumbnail(source: String): Bitmap? {
+    val file = when {
+        source.startsWith("/") -> File(source)
+        source.startsWith("file:", ignoreCase = true) -> runCatching { URI(source).path?.let(::File) }.getOrNull()
+        else -> null
+    } ?: return null
+    if (!file.isFile || file.length() <= 0L) return null
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ThumbnailUtils.createVideoThumbnail(
+                file,
+                android.util.Size(VIDEO_POSTER_MAX_WIDTH_PX, VIDEO_POSTER_MAX_WIDTH_PX),
+                null,
+            )?.let(::scaledPoster)
+        } else {
+            @Suppress("DEPRECATION")
+            ThumbnailUtils.createVideoThumbnail(
+                file.absolutePath,
+                android.provider.MediaStore.Video.Thumbnails.MINI_KIND,
+            )?.let(::scaledPoster)
+        }
+    }.getOrNull()
 }
 
 private fun scaledPoster(bitmap: Bitmap): Bitmap {
@@ -516,11 +575,11 @@ internal fun rememberVideoPoster(source: String?, persistTo: File? = null): Bitm
     return poster
 }
 
-private fun readPosterFile(file: File): Bitmap? = runCatching {
+internal fun readPosterFile(file: File): Bitmap? = runCatching {
     BitmapFactory.decodeFile(file.absolutePath)?.let(::scaledPoster)
 }.getOrNull()
 
-private fun writePosterFile(bitmap: Bitmap, target: File) {
+internal fun writePosterFile(bitmap: Bitmap, target: File) {
     runCatching {
         target.parentFile?.mkdirs()
         val staging = File.createTempFile(".poster-", ".tmp", target.parentFile)

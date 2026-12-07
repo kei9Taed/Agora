@@ -59,7 +59,7 @@
     <string name="tool_generate_image">Generate Image</string>
     <string name="tool_generating_image">Generating image…</string>
     <string name="tool_generated_image">Generated image</string>
-    <string name="img_action_save">Save to gallery</string>
+    <string name="img_action_save">Save to Gallery</string>
     <string name="img_action_share">Share</string>
     <string name="conversation_fork">Fork Conversation?</string>
     <string name="conversation_fork_menu">Fork Conversation</string>
@@ -77,6 +77,10 @@
     <string name="img_save_failed">Save failed</string>
     <string name="img_info_dimensions">Dimensions</string>
     <string name="img_info_size">Size</string>
+    <string name="audio_action_save">Save to Music</string>
+    <string name="audio_saved">Saved to Music</string>
+    <string name="audio_info_duration">Duration</string>
+    <string name="audio_info_format">Format</string>
     <string name="custom_provider_name_label">Provider Name</string>
     <string name="custom_provider_name_error">Name already exists or is invalid</string>
     <string name="custom_provider_url_error">Base URL is required</string>
@@ -259,7 +263,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">Shell</string>
     <string name="shell_desc">Remote shell command execution</string>
-    <string name="shell_enable">Enable Shell Tool</string>
+    <string name="shell_enable">Enable Shell Tools</string>
     <string name="shell_enable_desc">Allow the model to execute shell commands via remote servers</string>
     <string name="shell_device_name">Name</string>
     <string name="shell_device_name_hint">My Server</string>
@@ -470,6 +474,9 @@
     <string name="parse_inline_dollar_math_desc">When disabled, single-dollar expressions such as $ x $ remain ordinary text. Other math delimiters are unchanged.</string>
     <string name="auto_wrap_code_blocks">Auto Wrap Code Blocks</string>
     <string name="auto_wrap_code_blocks_desc">Wrap long lines inside code blocks instead of scrolling them horizontally.</string>
+    <string name="code_block_font_size">Code Font Size</string>
+    <string name="code_block_font_size_desc">Adjust text size inside standalone code blocks in chat.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">Reduce Motion</string>
     <string name="reduce_motion_desc">Reduce continuous and large spatial motion while keeping fades, direct gestures, and useful state feedback.</string>
     <string name="interaction_feedback">Interaction Feedback</string>

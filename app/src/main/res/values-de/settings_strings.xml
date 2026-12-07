@@ -64,6 +64,10 @@
     <string name="img_save_failed">Speichern fehlgeschlagen</string>
     <string name="img_info_dimensions">Abmessungen</string>
     <string name="img_info_size">Größe</string>
+    <string name="audio_action_save">In Musik speichern</string>
+    <string name="audio_saved">In Musik gespeichert</string>
+    <string name="audio_info_duration">Dauer</string>
+    <string name="audio_info_format">Format</string>
     <string name="custom_provider_name_label">Anbietername</string>
     <string name="custom_provider_name_error">Der Name existiert bereits oder ist ungültig</string>
     <string name="custom_provider_url_error">Basis-URL ist erforderlich</string>
@@ -251,7 +255,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">Terminal</string>
     <string name="shell_desc">Ausführung von Remote-Shell-Befehlen</string>
-    <string name="shell_enable">Shell-Werkzeug aktivieren</string>
+    <string name="shell_enable">Shell-Werkzeuge aktivieren</string>
     <string name="shell_enable_desc">Dem Modell erlauben, Shell-Befehle auf Remote-Servern auszuführen</string>
     <string name="shell_device_name">Name</string>
     <string name="shell_device_name_hint">Mein Server</string>
@@ -458,6 +462,9 @@
     <string name="parse_inline_dollar_math_desc">Wenn deaktiviert, bleiben Ausdrücke mit einfachen Dollarzeichen wie $ x $ normaler Text. Andere Mathematik-Begrenzer bleiben unverändert.</string>
     <string name="auto_wrap_code_blocks">Codeblöcke automatisch umbrechen</string>
     <string name="auto_wrap_code_blocks_desc">Lange Zeilen in Codeblöcken werden umgebrochen statt horizontal gescrollt.</string>
+    <string name="code_block_font_size">Code-Schriftgröße</string>
+    <string name="code_block_font_size_desc">Textgröße in eigenständigen Codeblöcken im Chat anpassen.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">Bewegung reduzieren</string>
     <string name="reduce_motion_desc">Reduziert kontinuierliche und großflächige räumliche Bewegungen; Überblendungen, direkte Gesten und nützliche Statusrückmeldungen bleiben erhalten.</string>
 

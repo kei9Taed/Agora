@@ -283,8 +283,10 @@
     <string name="options">Tùy chọn</string>
     <string name="video_thumbnail">Ảnh thu nhỏ video</string>
     <string name="play">Phát</string>
+    <string name="pause">Tạm dừng</string>
     <string name="video_preview">Xem trước video</string>
     <string name="video_playback_failed">Không thể phát video này. Tệp có thể bị thiếu hoặc hỏng.</string>
+    <string name="audio_playback_failed">Không thể phát âm thanh này. Tệp có thể bị thiếu hoặc hỏng.</string>
     <string name="total_tokens">Tổng cộng: %1$d token</string>
     <string name="welcome_to_agora">Chào mừng đến với Agora.</string>
     <string name="database_incompatible">Cơ sở dữ liệu không tương thích</string>
@@ -912,6 +914,7 @@
     <string name="markdown_link_file_missing">Không tìm thấy tệp</string>
     <string name="markdown_link_file_unavailable">Không thể mở tệp này</string>
     <string name="markdown_link_file_downloading">Đang tải tệp…</string>
+    <string name="markdown_audio_downloading">Đang tải %1$d%%…</string>
     <string name="markdown_link_file_downloaded">Đã tải xuống</string>
     <string name="markdown_link_file_too_large">Tệp lớn hơn 512 MB</string>
     <string name="markdown_link_shared_storage_required">Cấp quyền truy cập tất cả tệp để mở liên kết bộ nhớ chia sẻ</string>

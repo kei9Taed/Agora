@@ -64,6 +64,10 @@
     <string name="img_save_failed">Échec de l\'enregistrement</string>
     <string name="img_info_dimensions">Dimensions</string>
     <string name="img_info_size">Taille</string>
+    <string name="audio_action_save">Enregistrer dans Musique</string>
+    <string name="audio_saved">Enregistré dans Musique</string>
+    <string name="audio_info_duration">Durée</string>
+    <string name="audio_info_format">Format</string>
     <string name="custom_provider_name_label">Nom du fournisseur</string>
     <string name="custom_provider_name_error">Le nom existe déjà ou est invalide</string>
     <string name="custom_provider_url_error">L\'URL de base est obligatoire</string>
@@ -251,7 +255,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">Terminal</string>
     <string name="shell_desc">Exécution de commandes shell à distance</string>
-    <string name="shell_enable">Activer l\'outil shell</string>
+    <string name="shell_enable">Activer les outils shell</string>
     <string name="shell_enable_desc">Permettre au modèle d\'exécuter des commandes shell sur des serveurs distants</string>
     <string name="shell_device_name">Nom</string>
     <string name="shell_device_name_hint">Mon serveur</string>
@@ -458,6 +462,9 @@
     <string name="parse_inline_dollar_math_desc">Si elle est désactivée, les expressions à dollar simple comme $ x $ restent du texte ordinaire. Les autres délimiteurs mathématiques ne changent pas.</string>
     <string name="auto_wrap_code_blocks">Retour automatique à la ligne des blocs de code</string>
     <string name="auto_wrap_code_blocks_desc">Les lignes longues des blocs de code reviennent à la ligne au lieu de défiler horizontalement.</string>
+    <string name="code_block_font_size">Taille de police du code</string>
+    <string name="code_block_font_size_desc">Ajuste la taille du texte dans les blocs de code indépendants du chat.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">Réduire les animations</string>
     <string name="reduce_motion_desc">Réduit les mouvements continus et les grands déplacements spatiaux, tout en conservant les fondus, les gestes directs et les retours d’état utiles.</string>
 

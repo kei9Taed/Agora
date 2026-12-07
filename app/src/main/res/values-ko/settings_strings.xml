@@ -64,6 +64,10 @@
     <string name="img_save_failed">저장 실패</string>
     <string name="img_info_dimensions">해상도</string>
     <string name="img_info_size">크기</string>
+    <string name="audio_action_save">음악에 저장</string>
+    <string name="audio_saved">음악에 저장됨</string>
+    <string name="audio_info_duration">재생 시간</string>
+    <string name="audio_info_format">형식</string>
     <string name="custom_provider_name_label">제공자 이름</string>
     <string name="custom_provider_name_error">이름이 이미 존재하거나 유효하지 않습니다</string>
     <string name="custom_provider_url_error">기본 URL이 필요합니다</string>
@@ -458,6 +462,9 @@
     <string name="parse_inline_dollar_math_desc">끄면 $ x $처럼 달러 기호 한 개인 식은 일반 텍스트로 남습니다. 다른 수식 구분 기호는 그대로입니다.</string>
     <string name="auto_wrap_code_blocks">코드 블록 자동 줄바꿈</string>
     <string name="auto_wrap_code_blocks_desc">코드 블록의 긴 줄은 가로 스크롤 대신 자동 줄바꿈으로 표시됩니다.</string>
+    <string name="code_block_font_size">코드 글꼴 크기</string>
+    <string name="code_block_font_size_desc">채팅 화면의 코드 블록 글자 크기를 조절합니다.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">모션 줄이기</string>
     <string name="reduce_motion_desc">지속적인 움직임과 큰 공간 이동을 줄이면서 페이드, 직접 제스처, 유용한 상태 피드백은 유지합니다.</string>
 
