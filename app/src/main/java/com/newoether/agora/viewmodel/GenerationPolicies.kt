@@ -1,5 +1,6 @@
 package com.newoether.agora.viewmodel
 
+import com.newoether.agora.api.util.INTERRUPT_NOTICE_ID_PREFIX
 import com.newoether.agora.api.util.projectAssistantImagesToLatestUserMessage
 import com.newoether.agora.api.util.projectToolResultImagesToUserMessage
 import com.newoether.agora.data.PredefinedVariables
@@ -28,7 +29,14 @@ internal fun shouldPostGenerationTerminalNotification(
     isContextCompact: Boolean,
     appInForeground: Boolean,
     conversationVisible: Boolean?,
+    /**
+     * A finished reply needs no notification while the user is in a voice call: the call screen is
+     * not the chat screen, so the usual "conversation not visible" rule would fire on every turn.
+     * Failures still notify, because they need attention the audio does not deliver.
+     */
+    voiceCallActive: Boolean = false,
 ): Boolean {
+    if (voiceCallActive && messageStatus == MessageStatus.SUCCESS) return false
     if (conversationVisible == null) {
         return !appInForeground &&
             messageStatus == MessageStatus.SUCCESS &&
@@ -205,6 +213,8 @@ internal fun applyMessageTemplatesToMessages(
                 // projectToolResultImagesToUserMessage's API-only turn carrying tool images.
                 message.id.startsWith("image_context_") ||
                 message.id.startsWith("api_initial_user_") ||
+                // Terminal-generation notice riding the user side; its tag must stay outside the wrapper.
+                message.id.startsWith(INTERRUPT_NOTICE_ID_PREFIX) ||
                 message.id.startsWith("api_compact_continuation_")
         val template = when {
             // Task, Loop, subagent and deferred ask_user turns carry a source; only typed turns get templates.

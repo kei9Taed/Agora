@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
@@ -40,6 +40,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h891dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MarkdownReferenceRenderingTest {
+    // Queue UI continuations on the test scheduler when Markdown parsing returns from Default.
+    // An unconfined continuation can otherwise remeasure the lazy list on the parser thread.
     @get:Rule val compose = createComposeRule()
     private enum class Mode { MESSAGE, PREPARED, LAZY }
     private val content = mutableStateOf("")
@@ -47,6 +49,28 @@ class MarkdownReferenceRenderingTest {
     private val opened = mutableListOf<String>()
     private var lazyState: LazyListState? = null
     private val definitions = (1..48).joinToString("\n") { "[Z$it]: https://example.com/$it" }
+
+    @Test fun taskMarkersAreReadOnlyCheckboxesInStreamingAndFinalLists() {
+        content.value = "- [x] **Done**\n- [ ] Next\n  - [X] Nested\n- Plain `[x]`"
+        streaming.value = true
+        host()
+        awaitText("Nested")
+        fun checkMarkers() {
+            val boxes = compose.onAllNodes(isToggleable(), useUnmergedTree = true)
+            boxes.assertCountEquals(3)
+            boxes[0].assertIsOn().assertHasNoClickAction()
+            boxes[1].assertIsOff().assertHasNoClickAction()
+            boxes[2].assertIsOn().assertHasNoClickAction()
+            // Inline code may have its own span and padding. Only that literal may survive.
+            val text = texts().joinToString("") { it.text }
+            assertTrue(text, "Plain" in text)
+            assertEquals(text, 1, text.windowed(3).count { it == "[x]" })
+        }
+        checkMarkers()
+        compose.runOnIdle { streaming.value = false }
+        compose.waitForIdle()
+        checkMarkers()
+    }
 
     @Test fun streamingDefinitionsResolveStableTextAndKeepHeightThroughTerminalization() {
         content.value = "Answer [Z1].\n\n"

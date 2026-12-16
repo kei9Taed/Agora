@@ -107,6 +107,7 @@ internal class WebUiChatSession(
     private val uploadDirectory: File,
     private val compactFailureMessage: (CompactResult.Failed) -> String,
     private val allowLocalSandbox: () -> Boolean = { false },
+    private val attachmentPolicy: (() -> com.newoether.agora.viewmodel.AttachmentPolicy)? = null,
     sandboxHomeDir: () -> File? = { null },
     private val onConversationOpened: (String) -> Unit = {},
 ) : ChatClient {
@@ -149,6 +150,7 @@ internal class WebUiChatSession(
         drafts = drafts,
         processor = attachmentProcessor,
         sandboxHomeDir = sandboxHomeDir,
+        policy = attachmentPolicy?.let { { currentAttachmentPolicy()!! } },
     )
 
     /** Model chosen on this browser's New Chat page; null follows the default model. */
@@ -206,6 +208,11 @@ internal class WebUiChatSession(
         ),
         selectedProvider(id),
         settings.openAiResponsesApiEnabled.value, settings.customProviders.value,
+        selectedModel = activeModel.value?.takeIf { it.first == id }?.second.orEmpty(),
+    )
+
+    private fun currentAttachmentPolicy() = attachmentPolicy?.invoke()?.forModel(
+        settings, activeModel.value?.takeIf { it.first == openId.value }?.second.orEmpty(),
     )
 
     private val submission = ConversationComposerSubmissionController(
@@ -272,6 +279,10 @@ internal class WebUiChatSession(
         } ?: return@flatMapLatest flowOf()
         val runtime = owner.takeUnless { it == NEW_CHAT_WORKSPACE_ID }?.let(registry::getOrCreate)
         combine(draft, state, editRevision, actionId, activeModel) { _, _, _, _, _ -> Unit }
+            .combine(if (attachmentPolicy == null) flowOf(Unit) else combine(
+                settings.attachmentModes, settings.sandboxEnabled, settings.localChatModels,
+                settings.localToolIncapableModels,
+            ) { _, _, _, _ -> Unit }) { _, _ -> Unit }
             .combine(modelLabels) { _, _ -> Unit }
             .combine(controlChanges) { _, _ -> Unit }
             .combine(runtime?.queuedSends ?: flowOf(emptyList())) { _, _ -> Unit }
@@ -313,7 +324,8 @@ internal class WebUiChatSession(
                             compacting,
                             selectedSystemPrompt.value?.takeIf { it.first == selected.conversationId }?.second,
                             settings.systemPrompts.value, settings.activeSystemPromptId.value,
-                            sandboxAttachments = allowLocalSandbox(),
+                            delivery = currentAttachmentPolicy(),
+                            sandboxAttachments = attachmentPolicy?.invoke()?.let { it.available && it.modes.file } ?: allowLocalSandbox(),
                         )
                     }
                 }
@@ -474,7 +486,7 @@ internal class WebUiChatSession(
             val current = effectiveControls(openId.value)
             val model = activeModel.value?.takeIf { it.first == openId.value }?.second.orEmpty()
             if (command.modelId != null && command.modelId != model) return@withLock
-            val capability = thinkingCapabilityForSelectedModel(model, settings.customProviders.value)
+            val capability = thinkingCapabilityForSelectedModel(model, settings.customProviders.value, current.openAiServiceTierState.available)
             val thinking = ThinkingResolution.resolve(capability, current.thinkingEnabled, current.thinkingLevel,
                 current.thinkingBudgetEnabled, current.thinkingBudgetTokens)
             val modelId = ModelId.parse(model)
@@ -524,29 +536,7 @@ internal class WebUiChatSession(
         try {
             val owner = retainedOwner ?: return@withLock
             if (submission.isFrozen(owner)) return@withLock
-            val id = command.attachmentId ?: return@withLock
-            val attachment = composers.state(owner).value.attachments.firstOrNull { it.localId == id }
-                ?: return@withLock
-            when (command.type) {
-                "attachment_remove" -> composers.remove(owner, id)
-                "attachment_retry" -> composers.retry(owner, id)
-                "attachment_pdf" -> {
-                    val pages = command.pages.toSet()
-                    if (attachment.type == "pdf" && attachment.importState == com.newoether.agora.model.AttachmentImportState.PROCESSING &&
-                        attachment.selectedPages == null && pages.isNotEmpty() && pages.all { it in 0 until (attachment.pageCount ?: 0) }) {
-                        composers.configurePdf(owner, id, pages)
-                    }
-                }
-                "attachment_video" -> {
-                    val frames = command.frameCount
-                    val interval = command.intervalMs
-                    if (attachment.type == "video" && attachment.importState == com.newoether.agora.model.AttachmentImportState.PROCESSING &&
-                        attachment.storage != com.newoether.agora.model.AttachmentStorage.LOCAL_SANDBOX_PENDING &&
-                        attachment.frameCount == null && frames != null && frames >= 2 && interval != null && interval in 0..Long.MAX_VALUE / 1000) {
-                        composers.configureVideo(owner, id, frames, interval)
-                    }
-                }
-            }
+            applyAttachmentCommand(command, composers, owner)
         } finally {
             actionId.value = command.actionId
         }
@@ -601,7 +591,7 @@ internal class WebUiChatSession(
     /** Pins the original Composer; HTTP work is cancelled with this connection, not the later selection. */
     suspend fun upload(
         seq: Long, fileName: String, mimeType: String?, forcedType: String?,
-        expectedSize: Long?, input: ByteReadChannel,
+        expectedSize: Long?, input: ByteReadChannel, localId: String? = null,
     ): HttpStatusCode {
         val work = scope.async {
             val transportOwner = Any()
@@ -614,7 +604,7 @@ internal class WebUiChatSession(
             try {
                 val attachment = FileValidator.inspectAttachment(
                     "", AttachmentFiles.sanitizeFileName(fileName), mimeType, expectedSize,
-                    forcedType, allowLocalSandbox(),
+                    forcedType, attachmentPolicy?.invoke()?.available ?: allowLocalSandbox(),
                 ) ?: return@async HttpStatusCode.UnsupportedMediaType
                 withContext(Dispatchers.IO) {
                     val file = File(uploadDirectory, "att_webui_${java.util.UUID.randomUUID()}.upload").also {
@@ -636,7 +626,10 @@ internal class WebUiChatSession(
                         }
                     }
                     if (expectedSize != null && size != expectedSize) return@withContext HttpStatusCode.BadRequest
-                    val received = attachment.copy(uri = file.absolutePath, localPath = file.absolutePath, fileSize = size)
+                    val received = attachment.copy(
+                        localId = localId ?: attachment.localId,
+                        uri = file.absolutePath, localPath = file.absolutePath, fileSize = size,
+                    )
                     ownerMutex.withLock {
                         if (!closed && !submission.isFrozen(owner)) {
                             imported = composers.importAttachment(owner, received)

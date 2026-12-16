@@ -64,6 +64,10 @@
     <string name="img_save_failed">Échec de l\'enregistrement</string>
     <string name="img_info_dimensions">Dimensions</string>
     <string name="img_info_size">Taille</string>
+    <string name="audio_action_save">Enregistrer dans Musique</string>
+    <string name="audio_saved">Enregistré dans Musique</string>
+    <string name="audio_info_duration">Durée</string>
+    <string name="audio_info_format">Format</string>
     <string name="custom_provider_name_label">Nom du fournisseur</string>
     <string name="custom_provider_name_error">Le nom existe déjà ou est invalide</string>
     <string name="custom_provider_url_error">L\'URL de base est obligatoire</string>
@@ -102,6 +106,8 @@
     <string name="template_empty_hint">Aucun élément. Ajoutez du texte ou des variables ci-dessous.</string>
     <string name="template_add_text">Ajouter du texte</string>
     <string name="template_add_variable">Ajouter une variable</string>
+    <string name="template_user_message">Message utilisateur</string>
+    <string name="template_assistant_reply">Réponse de l’assistant</string>
     <string name="template_preview">Aperçu</string>
     <string name="template_preview_empty">(Vide)</string>
     <string name="template_variable_picker_title">Choisir une variable</string>
@@ -176,11 +182,13 @@
     <string name="gen_thinking_level_high">Élevé</string>
     <string name="gen_thinking_level_minimal">Très faible</string>
     <string name="gen_thinking_level_xhigh">Très élevé</string>
+    <string name="gen_thinking_level_persistent">Persistant (24 h)</string>
     <string name="gen_thinking_level_max">Max.</string>
     <string name="thinking_effort_label">Effort de réflexion</string>
     <string name="thinking_effort_desc">Contrôle avec quelle profondeur le modèle raisonne avant de répondre</string>
     <string name="thinking_use_budget">Utiliser un budget de réflexion</string>
     <string name="thinking_budget_input_label">Budget (tokens)</string>
+    <string name="thinking_control_on">Activé</string>
     <string name="thinking_control_off">Désactivé</string>
     <string name="thinking_control_auto">Auto</string>
     <string name="thinking_control_quick">Rapide</string>
@@ -251,7 +259,7 @@
     <!-- Settings - Shell Page -->
     <string name="shell_title">Terminal</string>
     <string name="shell_desc">Exécution de commandes shell à distance</string>
-    <string name="shell_enable">Activer l\'outil shell</string>
+    <string name="shell_enable">Activer les outils shell</string>
     <string name="shell_enable_desc">Permettre au modèle d\'exécuter des commandes shell sur des serveurs distants</string>
     <string name="shell_device_name">Nom</string>
     <string name="shell_device_name_hint">Mon serveur</string>
@@ -329,10 +337,8 @@
     <string name="sandbox_verifying_rootfs">Vérification du téléchargement…</string>
     <string name="sandbox_validating_rootfs">Validation du système Linux…</string>
     <string name="sandbox_preparing_rootfs">Préparation…</string>
-    <string name="sandbox_mirror">Source des logiciels</string>
     <string name="sandbox_mirror_desc">Télécharger le système Linux et les paquets depuis cette source</string>
     <string name="sandbox_mirror_official">Officielle</string>
-    <string name="sandbox_mirror_tuna">Miroir chinois (TUNA)</string>
     <string name="sandbox_mirror_applied">Sources de paquets mises à jour</string>
     <string name="sandbox_mirror_failed">Impossible de mettre à jour les sources de paquets</string>
     <string name="sandbox_install_failed">Échec de l\'installation</string>
@@ -382,6 +388,7 @@
     <string name="generating_response">Génération de la réponse…</string>
     <string name="transcription_label">Transcription d’image</string>
     <string name="transcription_label_numbered">Transcription d’image %1$d</string>
+    <string name="gguf_vision">Vision +%1$s</string>
     <string name="provider_vision_badge">Vision</string>
     <string name="prompt_content">Prompt</string>
 
@@ -458,6 +465,9 @@
     <string name="parse_inline_dollar_math_desc">Si elle est désactivée, les expressions à dollar simple comme $ x $ restent du texte ordinaire. Les autres délimiteurs mathématiques ne changent pas.</string>
     <string name="auto_wrap_code_blocks">Retour automatique à la ligne des blocs de code</string>
     <string name="auto_wrap_code_blocks_desc">Les lignes longues des blocs de code reviennent à la ligne au lieu de défiler horizontalement.</string>
+    <string name="code_block_font_size">Taille de police du code</string>
+    <string name="code_block_font_size_desc">Ajuste la taille du texte dans les blocs de code indépendants du chat.</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">Réduire les animations</string>
     <string name="reduce_motion_desc">Réduit les mouvements continus et les grands déplacements spatiaux, tout en conservant les fondus, les gestes directs et les retours d’état utiles.</string>
 
@@ -570,6 +580,26 @@
     <string name="install_guide_run_command">Copier et exécuter la commande</string>
     <string name="conch_guide_finish">Ajoutez l’appareil avec l’adresse du service et la clé API fournies par l’installateur.</string>
     <string name="filo_guide_finish">À l’invite, choisissez le compte Windows et les sources. Ajoutez ensuite l’appareil avec l’URL du service et le jeton d’accès fournis par l’installateur.</string>
+    <string name="delivery_title">Envoyer comme</string>
+    <string name="delivery_link">Lien sandbox</string>
+    <string name="delivery_image">Intégrer une image</string>
+    <string name="delivery_frames">Intégrer des images</string>
+    <string name="delivery_pages">Intégrer des pages</string>
+    <string name="delivery_text">Intégrer le texte</string>
+    <string name="delivery_files">Autres fichiers</string>
+    <string name="delivery_pending">Vérifier</string>
+    <string name="delivery_apply">Appliquer</string>
+    <string name="delivery_frame_count">%1$d images</string>
+    <string name="delivery_blocked">Lien indisponible. Rétablissez l’accès, changez de mode ou retirez le fichier.</string>
+    <string name="delivery_link_pdf">Les outils peuvent lire tout le PDF, y compris les pages non sélectionnées.</string>
+    <string name="delivery_link_video">Les outils ont accès à toute la vidéo, son compris.</string>
+    <string name="delivery_link_original">Le modèle reçoit le chemin du fichier et peut ouvrir l’original dans le bac à sable.</string>
+    <string name="delivery_embed_text">Le modèle reçoit directement le texte extrait.</string>
+    <string name="delivery_embed_image">Le modèle voit directement l’image (environ %1$d jetons).</string>
+    <string name="delivery_embed_pdf">Le modèle voit uniquement les pages choisies sous forme d’images (environ %1$d jetons).</string>
+    <string name="delivery_embed_video">Le modèle voit des images fixes sans son (environ %1$d jetons).</string>
+    <string name="delivery_vision">Ajoutez un projecteur visuel ou changez de modèle.</string>
+    <string name="delivery_failed">Échec. Réessayez ou ajoutez à nouveau le fichier.</string>
 
     <!-- Tor / Darknet -->
     <string name="onion_section_title">Tor / Darknet</string>

@@ -3,9 +3,12 @@ package com.newoether.agora.ui.icons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /*
@@ -129,4 +132,173 @@ internal val ModelSearchIcon: ImageVector by lazy {
         secondElementFill = PathFillType.NonZero,
         secondElementOffsetY = 2.5f,
     )
+}
+
+/**
+ * Four vertical rounded-cap waveform bars (short, tallest, medium-tall, short), vertically
+ * centred on the 24dp canvas for the Settings Voice hub entry.
+ */
+internal val VoiceWaveformIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "voice_waveform",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2.4f,
+            strokeLineCap = StrokeCap.Round,
+        ) {
+            // Bar 1 (left, short)
+            moveTo(5.25f, 10.25f)
+            verticalLineTo(13.75f)
+            // Bar 2 (center-left, tallest)
+            moveTo(9.75f, 5.2f)
+            verticalLineTo(18.8f)
+            // Bar 3 (center-right, medium-tall)
+            moveTo(14.25f, 7.75f)
+            verticalLineTo(16.25f)
+            // Bar 4 (right, short)
+            moveTo(18.75f, 10.75f)
+            verticalLineTo(13.25f)
+        }
+    }.build()
+}
+
+/**
+ * Vector counterpart of Agora's hand-drawn composer microphone (`ComposerMicGlyph`): hollow capsule
+ * body ringed by a concentric cradle arc and a short stem, sized to match 24dp Material icons.
+ */
+internal val AgoraMicIcon: ImageVector by lazy {
+    buildAgoraMicIcon(name = "agora_mic", filledBody = false)
+}
+
+/**
+ * Solid-body variant of [AgoraMicIcon] for active settings rows, giving it the same visual weight
+ * as filled Material Rounded icons while keeping the exact concentric cradle geometry.
+ */
+internal val AgoraMicFilledIcon: ImageVector by lazy {
+    buildAgoraMicIcon(name = "agora_mic_filled", filledBody = true)
+}
+
+private fun buildAgoraMicIcon(name: String, filledBody: Boolean): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        if (filledBody) {
+            // Solid capsule body: width 7.6 (8.2..15.8), height 12.0 (2.6..14.6), corner radius 3.8.
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 2.6f)
+                arcTo(3.8f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 15.8f, 6.4f)
+                verticalLineTo(10.8f)
+                arcTo(3.8f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.2f, 10.8f)
+                verticalLineTo(6.4f)
+                arcTo(3.8f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 12f, 2.6f)
+                close()
+            }
+        }
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            if (!filledBody) {
+                // Hollow capsule matching the exact outer silhouette (8.2..15.8 x 2.6..14.6).
+                moveTo(12f, 3.6f)
+                arcTo(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 14.8f, 6.4f)
+                verticalLineTo(10.8f)
+                arcTo(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.2f, 10.8f)
+                verticalLineTo(6.4f)
+                arcTo(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 12f, 3.6f)
+                close()
+            }
+            // Concentric cradle arc: center (12, 10.8), radius 6.7, 12deg..168deg.
+            moveTo(18.554f, 12.193f)
+            arcTo(6.7f, 6.7f, 0f, isMoreThanHalf = false, isPositiveArc = true, 5.446f, 12.193f)
+            // Stem below cradle: (12, 17.5) to (12, 20.5) -> visual bottom 21.5.
+            moveTo(12f, 17.5f)
+            verticalLineTo(20.5f)
+        }
+    }.build()
+
+// Material Symbols Outlined route, 24dp, weight 400, fill 0, grade 0.
+internal val MessageRouteIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "route", defaultWidth = 24.dp, defaultHeight = 24.dp,
+        viewportWidth = 24f, viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(6.18f, 19.83f)
+            quadTo(5f, 18.65f, 5f, 17f)
+            verticalLineTo(8.82f)
+            quadTo(4.13f, 8.5f, 3.56f, 7.74f)
+            quadTo(3f, 6.97f, 3f, 6f)
+            quadTo(3f, 4.75f, 3.88f, 3.88f)
+            reflectiveQuadTo(6f, 3f)
+            reflectiveQuadTo(8.13f, 3.88f)
+            reflectiveQuadTo(9f, 6f)
+            quadTo(9f, 6.97f, 8.44f, 7.74f)
+            reflectiveQuadTo(7f, 8.82f)
+            verticalLineTo(17f)
+            quadToRelative(0f, 0.82f, 0.59f, 1.41f)
+            reflectiveQuadTo(9f, 19f)
+            quadToRelative(0.83f, 0f, 1.41f, -0.59f)
+            reflectiveQuadTo(11f, 17f)
+            verticalLineTo(7f)
+            quadTo(11f, 5.35f, 12.18f, 4.17f)
+            reflectiveQuadTo(15f, 3f)
+            reflectiveQuadToRelative(2.82f, 1.17f)
+            reflectiveQuadTo(19f, 7f)
+            verticalLineToRelative(8.17f)
+            quadToRelative(0.88f, 0.33f, 1.44f, 1.09f)
+            reflectiveQuadTo(21f, 18f)
+            quadToRelative(0f, 1.25f, -0.88f, 2.13f)
+            reflectiveQuadTo(18f, 21f)
+            reflectiveQuadTo(15.88f, 20.13f)
+            reflectiveQuadTo(15f, 18f)
+            quadToRelative(0f, -0.98f, 0.56f, -1.75f)
+            reflectiveQuadTo(17f, 15.18f)
+            verticalLineTo(7f)
+            quadTo(17f, 6.18f, 16.41f, 5.59f)
+            reflectiveQuadTo(15f, 5f)
+            reflectiveQuadTo(13.59f, 5.59f)
+            quadTo(13f, 6.18f, 13f, 7f)
+            verticalLineTo(17f)
+            quadToRelative(0f, 1.65f, -1.17f, 2.82f)
+            reflectiveQuadTo(9f, 21f)
+            reflectiveQuadTo(6.18f, 19.83f)
+            close()
+            moveTo(6f, 7f)
+            quadTo(6.43f, 7f, 6.71f, 6.71f)
+            quadTo(7f, 6.43f, 7f, 6f)
+            reflectiveQuadTo(6.71f, 5.29f)
+            reflectiveQuadTo(6f, 5f)
+            quadTo(5.58f, 5f, 5.29f, 5.29f)
+            reflectiveQuadTo(5f, 6f)
+            reflectiveQuadTo(5.29f, 6.71f)
+            reflectiveQuadTo(6f, 7f)
+            close()
+            moveTo(18f, 19f)
+            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
+            quadTo(19f, 18.43f, 19f, 18f)
+            reflectiveQuadTo(18.71f, 17.29f)
+            reflectiveQuadTo(18f, 17f)
+            reflectiveQuadToRelative(-0.71f, 0.29f)
+            reflectiveQuadTo(17f, 18f)
+            reflectiveQuadToRelative(0.29f, 0.71f)
+            reflectiveQuadTo(18f, 19f)
+            close()
+            moveTo(6f, 6f)
+            close()
+            moveTo(18f, 18f)
+            close()
+        }
+    }.build()
 }

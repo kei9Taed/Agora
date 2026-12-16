@@ -16,7 +16,7 @@ internal object NativeBackupFormat {
      * incremental export. Older backups predate complete dataChangedAt tracking, so they lack it
      * and the next export rebuilds every conversation.
      */
-    const val INCREMENTAL_BASELINE_REVISION = 1
+    const val INCREMENTAL_BASELINE_REVISION = 2
 
     const val MANIFEST_ENTRY = "manifest.json"
     const val CONVERSATIONS_ENTRY = "conversations.json"
@@ -59,6 +59,8 @@ internal data class NativeConversationIndexEntry(
     val dataChangedAt: Long,
     val entry: String,
     val mediaEntries: List<String> = emptyList(),
+    val missingMedia: Boolean = false,
+    val settingsDigest: String? = null,
 )
 
 @Serializable
@@ -86,6 +88,7 @@ internal data class NativeBackupSecrets(
     val shellApiKeys: Map<String, String> = emptyMap(),
     val embeddingApiKeys: Map<String, String> = emptyMap(),
     val speechRecognitionApiKeys: Map<String, String> = emptyMap(),
+    val textToSpeechApiKeys: Map<String, String> = emptyMap(),
     val mcpHeaders: Map<String, Map<String, String>> = emptyMap(),
 )
 

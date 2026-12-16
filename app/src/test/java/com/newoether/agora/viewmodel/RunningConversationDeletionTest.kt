@@ -66,6 +66,7 @@ class RunningConversationDeletionTest {
                         stopLoop = {},
                         tryWithConversationLock = { id, block -> coordinator.tryWithConversationLock(id, block) },
                         removeRuntime = fixture.registry::remove,
+                        hasProcessOwner = { fixture.registry.get(it) != null },
                         stopGeneration = fixture.adapter::stopAndAwait,
                         deletedElsewhereText = { "Deleted elsewhere" },
                         mainDispatcher = Dispatchers.Default,
@@ -189,6 +190,7 @@ class RunningConversationDeletionTest {
                 stopLoop = {},
                 tryWithConversationLock = { id, block -> coordinator.tryWithConversationLock(id, block) },
                 removeRuntime = registry::remove,
+                hasProcessOwner = { registry.get(it) != null },
                 stopGeneration = adapter::stopAndAwait,
                 deletedElsewhereText = { "Deleted elsewhere" },
                 mainDispatcher = Dispatchers.Default,
@@ -203,6 +205,7 @@ class RunningConversationDeletionTest {
             }
             coEvery { repository.getLiveRun("conversation") } returns null
             coEvery { repository.getConversation("conversation") } returns null
+            coEvery { repository.getSubagentIds(any()) } returns emptyList()
             coEvery { repository.deleteConversation("conversation") } answers { deleted.set(true); Unit }
         }
     }

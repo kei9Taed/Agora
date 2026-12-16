@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Search
+import com.newoether.agora.ui.icons.MessageRouteIcon
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,18 +73,23 @@ import com.newoether.agora.viewmodel.ChatViewModel
 private const val TITLE_CAPSULE_MAX_WIDTH_DP = 260
 
 // Narrow windows (see CHAT_COMPACT_WIDTH_DP) use thinner capsules.
-private val chatTopBarCapsuleHeight get() = if (chatCompactWidth) 48.dp else 52.dp
+private val chatTopBarCapsuleHeight: Dp
+    @Composable get() = if (chatCompactWidth) 48.dp else 52.dp
 // Compact: 40 dp buttons with a 4 dp inset, so the 48 dp new-chat circle has equal padding on all sides.
-private val chatTopBarButtonInset get() = if (chatCompactWidth) 4.dp else 5.dp
-private val chatTopBarButtonSize get() = if (chatCompactWidth) 40.dp else 44.dp
+private val chatTopBarButtonInset: Dp
+    @Composable get() = if (chatCompactWidth) 4.dp else 5.dp
+private val chatTopBarButtonSize: Dp
+    @Composable get() = if (chatCompactWidth) 40.dp else 44.dp
 // Nudges the leading icon onto the capsule's vertical center line (regular: 5 + 22 - 1 = 26 = 52 / 2).
-private val chatTopBarLeadingNudge get() = chatTopBarCapsuleHeight / 2 - chatTopBarButtonInset - chatTopBarButtonSize / 2
+private val chatTopBarLeadingNudge: Dp
+    @Composable get() = chatTopBarCapsuleHeight / 2 - chatTopBarButtonInset - chatTopBarButtonSize / 2
 
 @Composable
 internal fun ChatTopBar(
     viewModel: ChatViewModel,
     dialogState: ChatAppDialogState,
     conversationInteraction: ConversationInteractionProjection,
+    onNavigationClick: () -> Unit = {},
     conversations: List<ChatConversation>,
     totalTokens: Int,
     contextTokenBudget: Int,
@@ -102,6 +108,10 @@ internal fun ChatTopBar(
     val isLoading by viewModel.isLoading.collectAsState()
     val submittingOwnerIds by viewModel.conversationComposerSubmission.activeOwnerIds.collectAsState()
     val customProviders by viewModel.settings.customProviders.collectAsState()
+    val voiceChatController = viewModel.voiceChat
+    val audioCoordinator = voiceChatController.audioCoordinator
+    val voiceCallActive by audioCoordinator.isActive.collectAsState()
+    val voiceAudioDevices by audioCoordinator.devices.collectAsState()
     val focusManager = LocalFocusManager.current
     val haptics = LocalAgoraHaptics.current
     val metadataEnabled = !isNewChatMode && currentConversationId != null &&
@@ -146,6 +156,7 @@ internal fun ChatTopBar(
             focusManager.clearFocus()
         },
         onSearchClick = conversationInteraction::activateSearch,
+        onNavigationClick = onNavigationClick,
         onSystemPromptClick = dialogState::showPrompt,
         onForkConversation = onForkConversation,
         onShareConversation = {
@@ -164,6 +175,16 @@ internal fun ChatTopBar(
             }
         },
         onNewChat = onNewChat,
+        voiceAudioControl = if (voiceCallActive) {
+            {
+                VoiceAudioDeviceControl(
+                    state = voiceAudioDevices,
+                    buttonSize = chatTopBarButtonSize,
+                    onOutputRoute = audioCoordinator::setOutputRoute,
+                    onInputRoute = audioCoordinator::setInputRoute,
+                )
+            }
+        } else null,
     )
 }
 
@@ -198,6 +219,8 @@ internal fun ChatTopBar(
     onSearchNext: () -> Unit = {},
     onSearchDismiss: () -> Unit = {},
     onSearchClick: () -> Unit = {},
+    navigationEnabled: Boolean = conversationActionsEnabled,
+    onNavigationClick: () -> Unit = {},
     onSystemPromptClick: () -> Unit,
     onForkConversation: () -> Unit = {},
     onShareConversation: () -> Unit = {},
@@ -208,6 +231,7 @@ internal fun ChatTopBar(
     newChatEnabled: Boolean = true,
     newChatDescription: String? = null,
     moreMenuContent: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
+    voiceAudioControl: (@Composable () -> Unit)? = null,
 ) {
     var moreMenuOpen by remember(
         if (moreMenuContent == null) currentConversationId else null,
@@ -486,6 +510,7 @@ internal fun ChatTopBar(
                                 onClick = onNavigateBack ?: onOpenDrawer,
                                 modifier = Modifier.size(chatTopBarButtonSize)
                             ) {
+                                val leadingNudge = chatTopBarLeadingNudge
                                 Icon(
                                     imageVector = if (onNavigateBack != null) {
                                         Icons.AutoMirrored.Rounded.ArrowBack
@@ -496,7 +521,7 @@ internal fun ChatTopBar(
                                         if (onNavigateBack != null) R.string.back else R.string.menu
                                     ),
                                     modifier = Modifier.size(26.dp).graphicsLayer {
-                                        translationX = if (onNavigateBack == null) chatTopBarLeadingNudge.toPx() else 0f
+                                        translationX = if (onNavigateBack == null) leadingNudge.toPx() else 0f
                                     },
                                 )
                             }
@@ -552,11 +577,13 @@ internal fun ChatTopBar(
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                // Actions capsule: system prompt + new chat
+                // Actions capsule: new chat, options menu; the new-chat slot crossfades into the
+                // in-call voice audio switcher while a Voice Chat session is open.
+                val actionButtonCount = 2
                 ChatTopBarCapsule(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(chatTopBarButtonSize * 2 + chatTopBarButtonInset * 2)
+                        .width(chatTopBarButtonSize * actionButtonCount + chatTopBarButtonInset * 2)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxHeight(),
@@ -564,8 +591,17 @@ internal fun ChatTopBar(
                     ) {
                         Spacer(modifier = Modifier.width(chatTopBarButtonInset))
                         if (trailingActions != null) trailingActions() else {
-                        IconButton(onClick = onNewChat, enabled = newChatEnabled, modifier = Modifier.size(chatTopBarButtonSize)) {
-                            Icon(Icons.Rounded.Add, contentDescription = newChatDescription ?: stringResource(R.string.new_chat), modifier = Modifier.size(30.dp))
+                        Crossfade(
+                            targetState = voiceAudioControl != null,
+                            label = "topBarVoiceSlot",
+                        ) { showVoiceSlot ->
+                            if (showVoiceSlot) {
+                                voiceAudioControl?.invoke()
+                            } else {
+                                IconButton(onClick = onNewChat, enabled = newChatEnabled, modifier = Modifier.size(chatTopBarButtonSize)) {
+                                    Icon(Icons.Rounded.Add, contentDescription = newChatDescription ?: stringResource(R.string.new_chat), modifier = Modifier.size(30.dp))
+                                }
+                            }
                         }
                         Box {
                             IconButton(
@@ -591,6 +627,15 @@ internal fun ChatTopBar(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 tonalElevation = 16.dp,
                             ) {
+                                AgoraDropdownMenuItem(
+                                    text = { Text(stringResource(R.string.message_navigation)) },
+                                    leadingIcon = { Icon(MessageRouteIcon, null) },
+                                    enabled = navigationEnabled,
+                                    onClick = {
+                                        moreMenuOpen = false
+                                        onNavigationClick()
+                                    },
+                                )
                                 if (moreMenuContent != null) moreMenuContent { moreMenuOpen = false } else {
                                 AgoraDropdownMenuItem(
                                     text = { Text(stringResource(R.string.conversation_search)) },

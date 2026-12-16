@@ -13,6 +13,9 @@ import androidx.compose.ui.platform.LocalContext
 import com.newoether.agora.R
 import com.newoether.agora.model.MessageSegment
 import com.newoether.agora.phone.PhoneUseIcon
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * The only localization layer for tool cards. Parsing and lifecycle inference live in
@@ -50,7 +53,7 @@ internal fun shellExecutionSummary(presentation: ToolPresentation): String =
 internal fun Resources.toolDisplayName(segment: MessageSegment): String {
     val toolName = if (segment.remoteToolSource == null) {
         com.newoether.agora.tool.BuiltInToolNames.canonical(segment.toolName.orEmpty())
-    } else segment.toolName.orEmpty()
+    } else if (segment.isImageGenerationSegment()) "image_generate" else segment.toolName.orEmpty()
     val kind = ToolPresentationResolver.kindForToolName(toolName)
     if (kind == ToolKind.MCP) {
         return mcpToolDisplayName(
@@ -136,6 +139,7 @@ private fun Resources.toolBaseDisplayName(
     ToolKind.SKILL_DELETE -> getString(R.string.tool_delete_skill)
     ToolKind.WEB_SEARCH -> when (toolName) {
         "openai_search" -> getString(R.string.openai_search)
+        "deepseek_search" -> getString(R.string.deepseek_search)
         "google_search" -> getString(R.string.google_search)
         else -> getString(R.string.tool_web_search)
     }
@@ -189,6 +193,7 @@ internal fun Resources.toolSummary(segment: MessageSegment): String {
 
 internal fun Resources.toolSummary(presentation: ToolPresentation): String {
     if (presentation.state == ToolPresentationState.FAILED) {
+        phoneClaimFailureSummary(presentation)?.let { return it }
         toolFailureReasonSummary(presentation.errorMessage)?.let { return it }
     }
     if (presentation.kind == ToolKind.SHELL_EXECUTE) {

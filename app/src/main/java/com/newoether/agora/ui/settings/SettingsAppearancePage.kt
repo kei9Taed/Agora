@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newoether.agora.R
+import com.newoether.agora.data.repository.setCodeBlockFontSizeSp
 import com.newoether.agora.model.ToolCallDisplayModes
 import com.newoether.agora.model.ThinkingSegmentDisplayModes
 import com.newoether.agora.ui.theme.ColorSchemePreset
@@ -67,6 +68,7 @@ fun SettingsAppearancePage(viewModel: ChatViewModel, onBack: () -> Unit) {
     val stickToBottom by viewModel.settings.stickToBottom.collectAsState()
     val parseInlineDollarMath by viewModel.settings.parseInlineDollarMath.collectAsState()
     val autoWrapCodeBlocks by viewModel.settings.autoWrapCodeBlocks.collectAsState()
+    val codeBlockFontSizeSp by viewModel.settings.codeBlockFontSizeSp.collectAsState()
     val hapticsEnabled by viewModel.settings.hapticsEnabled.collectAsState()
 
     val toolCallDisplayMode by viewModel.settings.toolCallDisplayMode.collectAsState()
@@ -366,27 +368,6 @@ fun SettingsAppearancePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                     items = buildList {
                         add {
                             SettingsItem(
-                                headlineContent = { Text(stringResource(R.string.blur_effects)) },
-                                supportingContent = { Text(stringResource(R.string.blur_effects_desc)) },
-                                leadingContent = {
-                                    Icon(
-                                        Icons.Rounded.BlurOn,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                trailingContent = {
-                                    Switch(
-                                        checked = blurEffectsEnabled,
-                                        onCheckedChange = { viewModel.settings.setBlurEffectsEnabled(it) }
-                                    )
-                                },
-                                modifier = Modifier.clickable { viewModel.settings.setBlurEffectsEnabled(!blurEffectsEnabled) }
-                            )
-                        }
-                        add {
-                            SettingsItem(
                                 headlineContent = { Text(stringResource(R.string.reduce_motion)) },
                                 supportingContent = { Text(stringResource(R.string.reduce_motion_desc)) },
                                 leadingContent = {
@@ -461,6 +442,28 @@ fun SettingsAppearancePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                                 },
                             )
                         }
+                        add { MessageNavigationSetting(viewModel.settings) }
+                        add {
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.blur_effects)) },
+                                supportingContent = { Text(stringResource(R.string.blur_effects_desc)) },
+                                leadingContent = {
+                                    Icon(
+                                        Icons.Rounded.BlurOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                trailingContent = {
+                                    Switch(
+                                        checked = blurEffectsEnabled,
+                                        onCheckedChange = { viewModel.settings.setBlurEffectsEnabled(it) }
+                                    )
+                                },
+                                modifier = Modifier.clickable { viewModel.settings.setBlurEffectsEnabled(!blurEffectsEnabled) }
+                            )
+                        }
                         add {
                             SettingsItem(
                                 headlineContent = { Text(stringResource(R.string.parse_inline_dollar_math)) },
@@ -493,6 +496,12 @@ fun SettingsAppearancePage(viewModel: ChatViewModel, onBack: () -> Unit) {
                                     Switch(checked = autoWrapCodeBlocks, onCheckedChange = viewModel.settings::setAutoWrapCodeBlocks)
                                 },
                                 modifier = Modifier.clickable { viewModel.settings.setAutoWrapCodeBlocks(!autoWrapCodeBlocks) },
+                            )
+                        }
+                        add {
+                            CodeBlockFontSizeSlider(
+                                value = codeBlockFontSizeSp,
+                                onValueChange = viewModel.settings::setCodeBlockFontSizeSp,
                             )
                         }
                         add {

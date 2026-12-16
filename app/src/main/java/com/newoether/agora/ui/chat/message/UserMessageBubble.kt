@@ -148,6 +148,7 @@ internal fun UserMessageBubble(
     message: ChatMessage,
     shape: Shape,
     backgroundColor: Color,
+    navigationHighlight: Boolean = false,
     textColor: Color,
     contextAlpha: Modifier,
     isEditing: Boolean,
@@ -210,7 +211,8 @@ internal fun UserMessageBubble(
         Box {
             Surface(
             shape = shape,
-            color = backgroundColor,
+            color = navigationFill(navigationHighlight, backgroundColor),
+            contentColor = textColor,
             modifier = Modifier
                 .widthIn(min = USER_BUBBLE_MIN_WIDTH, max = USER_BUBBLE_MAX_WIDTH)
                 .then(contextAlpha)
@@ -250,7 +252,7 @@ internal fun UserMessageBubble(
                             // single line keeps its indicator 8dp below the text.
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 1.dp)
+                                .heightIn(min = 1.dp, max = 360.dp)
                                 .focusRequester(editFocusRequester),
                             contentPadding = PaddingValues(bottom = 8.dp),
                             colors = TextFieldDefaults.colors(
@@ -370,38 +372,33 @@ internal fun UserMessageBubble(
                     val askUser = message.source?.takeIf { it.kind == MessageSource.Kind.ASK_USER }
                     if (subagentResult != null) {
                         SubagentResultSummary(result = subagentResult, textColor = textColor)
-                    } else if (askUser != null) {
-                        CollapsibleMessageBody(
-                            messageKey = message.id,
-                            searchActive = !searchHighlight?.query.isNullOrBlank(),
-                            sizeAnimationReady = sizeAnimationReady,
-                            onLayoutMutationStarted = onLayoutMutationStarted,
-                            onLayoutMutationSettled = onLayoutMutationSettled,
-                            onMotionChanged = { disclosureAnimating = it },
-                        ) {
-                            AskUserAnswerBlocks(
-                                source = askUser,
-                                unansweredLabel = stringResource(R.string.message_source_unanswered),
-                                bodyStyle = ChatType.userBody,
-                                textColor = textColor,
-                                searchHighlight = searchHighlight,
-                            )
-                        }
-                    } else if (message.text.isNotEmpty()) {
-                        CollapsibleMessageBody(
-                            messageKey = message.id,
-                            searchActive = !searchHighlight?.query.isNullOrBlank(),
-                            sizeAnimationReady = sizeAnimationReady,
-                            onLayoutMutationStarted = onLayoutMutationStarted,
-                            onLayoutMutationSettled = onLayoutMutationSettled,
-                            onMotionChanged = { disclosureAnimating = it },
-                        ) {
-                            SearchHighlightedPlainText(
-                                text = message.text,
-                                style = ChatType.userBody,
-                                color = textColor,
-                                spec = searchHighlight,
-                            )
+                    } else if (askUser != null || message.text.isNotEmpty()) {
+                        BoundedMessageBody(message.text, textColor, searchHighlight, onSelectText) {
+                            CollapsibleMessageBody(
+                                messageKey = message.id,
+                                searchActive = !searchHighlight?.query.isNullOrBlank(),
+                                sizeAnimationReady = sizeAnimationReady,
+                                onLayoutMutationStarted = onLayoutMutationStarted,
+                                onLayoutMutationSettled = onLayoutMutationSettled,
+                                onMotionChanged = { disclosureAnimating = it },
+                            ) {
+                                if (askUser != null) {
+                                    AskUserAnswerBlocks(
+                                        source = askUser,
+                                        unansweredLabel = stringResource(R.string.message_source_unanswered),
+                                        bodyStyle = ChatType.userBody,
+                                        textColor = textColor,
+                                        searchHighlight = searchHighlight,
+                                    )
+                                } else {
+                                    SearchHighlightedPlainText(
+                                        text = message.text,
+                                        style = ChatType.userBody,
+                                        color = textColor,
+                                        spec = searchHighlight,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -515,6 +512,8 @@ private val EDIT_BOTTOM_INSET = 4.dp
 
 /** Width of a single-line bubble's height (15dp padding twice plus one 24.2sp line), so the
  * shortest message is a circle rather than a pinched capsule. Compact: 30 dp + 23.2 sp * 15/16. */
-private val USER_BUBBLE_MIN_WIDTH get() = if (chatCompactWidth) 52.dp else 54.dp
+private val USER_BUBBLE_MIN_WIDTH
+    @Composable get() = if (chatCompactWidth) 52.dp else 54.dp
 // Narrow windows (see CHAT_COMPACT_WIDTH_DP) cap the bubble at roughly three quarters of the width.
-private val USER_BUBBLE_MAX_WIDTH get() = if (chatCompactWidth) 256.dp else 300.dp
+private val USER_BUBBLE_MAX_WIDTH
+    @Composable get() = if (chatCompactWidth) 256.dp else 300.dp

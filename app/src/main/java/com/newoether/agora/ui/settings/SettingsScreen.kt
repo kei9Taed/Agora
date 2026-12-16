@@ -37,6 +37,7 @@ import androidx.annotation.StringRes
 import com.newoether.agora.PHONE_USE_SUPPORTED
 import com.newoether.agora.R
 import com.newoether.agora.phone.PhoneUseIcon
+import com.newoether.agora.ui.icons.VoiceWaveformIcon
 import com.newoether.agora.ui.common.LocalSnackbarMessage
 import com.newoether.agora.ui.settings.datacontrol.SettingsDataControlPage
 import com.newoether.agora.viewmodel.ChatViewModel
@@ -80,21 +81,21 @@ fun SettingsGroup(
         SettingsGroupLabel(title)
         Column(modifier = Modifier.fillMaxWidth()) {
             items.forEachIndexed { index, item ->
-                if (index > 0) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                val shape = settingsGroupRowShape(index, items.size)
-                Surface(
-                    shape = shape,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    item()
-                }
+                SettingsGroupRow(index, items.size, item)
             }
         }
     }
+}
+
+@Composable
+internal fun SettingsGroupRow(index: Int, count: Int, content: @Composable () -> Unit) {
+    Surface(
+        shape = settingsGroupRowShape(index, count),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth().padding(top = if (index > 0) 2.dp else 0.dp),
+        content = content,
+    )
 }
 
 /** Group heading above a list of [SettingsGroup] rows. */
@@ -151,6 +152,7 @@ fun SettingsItem(
     leadingSpacing: Dp = 16.dp,
     startPadding: Dp = 16.dp,
     endPadding: Dp = 16.dp,
+    bottomPadding: Dp? = null,
 ) {
     val verticalPadding = if (supportingContent == null) 12.dp else 16.dp
     Row(
@@ -160,7 +162,7 @@ fun SettingsItem(
                 start = startPadding,
                 end = endPadding,
                 top = verticalPadding,
-                bottom = verticalPadding,
+                bottom = bottomPadding ?: verticalPadding,
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -266,7 +268,7 @@ internal val baseSettingsGroups = listOf(
     SettingsGroupData(titleRes = R.string.settings_group_multimodal, items = listOf(
         SettingsCategory("transcription", R.string.settings_transcription, R.string.settings_transcription_desc, Icons.Rounded.ImageSearch),
         SettingsCategory("imagegen", R.string.settings_image_gen, R.string.settings_image_gen_desc, Icons.Rounded.AddPhotoAlternate),
-        SettingsCategory("speechrecognition", R.string.settings_speech_recognition, R.string.settings_speech_recognition_desc, Icons.Rounded.Mic),
+        SettingsCategory("voice", R.string.settings_voice, R.string.settings_voice_desc, VoiceWaveformIcon),
     )),
     SettingsGroupData(titleRes = R.string.settings_group_tools, items = listOf(
         SettingsCategory("websearch", R.string.settings_web_search, R.string.settings_web_search_desc, Icons.Rounded.Language),

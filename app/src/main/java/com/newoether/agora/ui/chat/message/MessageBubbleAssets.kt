@@ -42,6 +42,10 @@ import com.newoether.agora.ui.components.latexSourceForLink
 import com.newoether.agora.ui.chat.caseInsensitiveMatchRanges
 import com.newoether.agora.ui.chat.visibleMarkdownMatchRanges
 import com.newoether.agora.ui.theme.ChatType
+import com.newoether.agora.ui.theme.LocalCodeBlockFontSizeSp
+import com.newoether.agora.ui.theme.codeBlockTextStyle
+import com.newoether.agora.ui.theme.thoughtCodeBlockTextStyle
+import com.mikepenz.markdown.compose.LocalImageTransformer
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
@@ -114,7 +118,7 @@ internal fun buildCitationAwareMarkdownAnnotatedString(
         AnnotatedString(literalText)
     } else {
         content.buildMarkdownAnnotatedString(
-            textNode = textNode,
+            textNode = imageAnnotationNode(textNode),
             style = style,
             annotatorSettings = annotatorSettings,
         )
@@ -159,6 +163,7 @@ internal fun rememberChatMarkdownAssets(
     // a visible but not jarring hierarchy during long-form reading.
     val markdownBodyStyle = scaledMarkdownTextStyle(ChatType.body)
     val thoughtMarkdownBodyStyle = scaledMarkdownTextStyle(ChatType.thoughtBody)
+    val codeBlockFontSizeSp = LocalCodeBlockFontSizeSp.current
     val customTypography = markdownTypography(
         text = markdownBodyStyle,
         paragraph = markdownBodyStyle,
@@ -171,7 +176,7 @@ internal fun rememberChatMarkdownAssets(
         h4 = scaledMarkdownTextStyle(ChatType.mdH4),
         h5 = scaledMarkdownTextStyle(ChatType.mdH5),
         h6 = scaledMarkdownTextStyle(ChatType.mdH6),
-        code = scaledMarkdownTextStyle(ChatType.code),
+        code = scaledMarkdownTextStyle(codeBlockTextStyle(codeBlockFontSizeSp)),
         inlineCode = scaledMarkdownTextStyle(ChatType.code),
         textLink = linkTextStyles,
         table = markdownBodyStyle,
@@ -190,7 +195,7 @@ internal fun rememberChatMarkdownAssets(
         h4 = scaledMarkdownTextStyle(ChatType.thH4),
         h5 = scaledMarkdownTextStyle(ChatType.thH5),
         h6 = scaledMarkdownTextStyle(ChatType.thH6),
-        code = scaledMarkdownTextStyle(ChatType.thoughtCode),
+        code = scaledMarkdownTextStyle(thoughtCodeBlockTextStyle(codeBlockFontSizeSp)),
         inlineCode = scaledMarkdownTextStyle(ChatType.thoughtCode),
         textLink = linkTextStyles,
         table = thoughtMarkdownBodyStyle,
@@ -211,6 +216,12 @@ internal fun rememberChatMarkdownAssets(
     ) {
         lateinit var components: MarkdownComponents
         components = markdownComponents(
+            // GFM already separates task markers from their body. Keep the source and offsets intact.
+            checkbox = { model ->
+                val checked = model.content.substring(model.node.startOffset, model.node.endOffset)
+                    .contains("[x]", ignoreCase = true)
+                MarkdownTaskMarker(checked)
+            },
             text = { model ->
                 SearchHighlightedMarkdownText(
                     model = model,
@@ -415,6 +426,7 @@ internal fun rememberChatMarkdownAssets(
         markdownFlavour,
         parseInlineDollarMath,
         preparedMarkdown,
+        autoWrapCodeBlocks,
     ) {
         ChatMarkdownRenderContext(
             colors = customMarkdownColors,
@@ -426,6 +438,7 @@ internal fun rememberChatMarkdownAssets(
             flavour = markdownFlavour,
             plainTextStyle = markdownBodyStyle,
             parseInlineDollarMath = parseInlineDollarMath,
+            autoWrapCodeBlocks = autoWrapCodeBlocks,
             preparedMarkdown = preparedMarkdown,
         )
     }
@@ -438,6 +451,7 @@ internal fun rememberChatMarkdownAssets(
         markdownFlavour,
         parseInlineDollarMath,
         preparedMarkdown,
+        autoWrapCodeBlocks,
     ) {
         ChatMarkdownRenderContext(
             colors = customMarkdownColors,
@@ -449,6 +463,7 @@ internal fun rememberChatMarkdownAssets(
             flavour = markdownFlavour,
             plainTextStyle = thoughtMarkdownBodyStyle,
             parseInlineDollarMath = parseInlineDollarMath,
+            autoWrapCodeBlocks = autoWrapCodeBlocks,
             preparedMarkdown = preparedMarkdown,
         )
     }
@@ -644,8 +659,10 @@ internal fun SearchHighlightedMarkdownText(
 ) {
     val settings = annotatorSettings()
     val citationTokens = LocalCitationInlineTokens.current
-    val base = remember(model.content, textNode, style, literalText, settings, citationTokens) {
-        buildCitationAwareMarkdownAnnotatedString(
+    val transformer = LocalImageTransformer.current as? LatexImageTransformer
+    val fallbackColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val base = remember(model.content, textNode, style, literalText, settings, citationTokens, transformer, fallbackColor) {
+        val annotated = buildCitationAwareMarkdownAnnotatedString(
             content = model.content,
             textNode = textNode,
             style = style,
@@ -653,14 +670,13 @@ internal fun SearchHighlightedMarkdownText(
             citationTokens = citationTokens,
             literalText = literalText,
         )
+        if (literalText == null && transformer != null) {
+            annotated.replaceUnsupportedMarkdownImages(model.content, textNode, transformer::isSupportedImage, fallbackColor)
+        } else annotated
     }
     val streamingFadeSpec = LocalStreamingGlyphFadeSpec.current
-    val nodeFade = remember(streamingFadeSpec, model.content, textNode) {
-        streamingFadeSpec.nodeFade(
-            blockContent = model.content,
-            nodeStart = textNode.startOffset,
-            nodeEnd = textNode.endOffset,
-        )
+    val nodeFade = remember(streamingFadeSpec, model.content, textNode, base.text) {
+        streamingFadeSpec?.inlineFade(model.content, textNode, base.text)
     }
     val fadeColor = style.color
         .takeUnless { it == Color.Unspecified }

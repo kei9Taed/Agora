@@ -67,9 +67,11 @@ import kotlin.math.roundToInt
 internal const val CHAT_DROPDOWN_MENU_ICON_SIZE_DP = 24
 
 // Stays concentric with the controls capsule: radius = capsule radius - 5 dp (38 dp regular, 34 dp compact).
-private val MODEL_SELECTOR_HEIGHT get() = COMPOSER_CONTROL_HEIGHT - 10.dp
+private val MODEL_SELECTOR_HEIGHT
+    @Composable get() = COMPOSER_CONTROL_HEIGHT - 10.dp
 // Narrow windows (see CHAT_COMPACT_WIDTH_DP) tighten the label padding and size so the capsule narrows.
-private val MODEL_SELECTOR_PADDING get() = if (chatCompactWidth) 5.dp else 8.dp
+private val MODEL_SELECTOR_PADDING
+    @Composable get() = if (chatCompactWidth) 5.dp else 8.dp
 private val COMPOSER_SEND_BUTTON_GAP = 14.dp
 
 /**
@@ -88,6 +90,9 @@ internal fun RowScope.ComposerControlGroup(
     val progress = LocalComposerCapsuleProgress.current
     val shape = RoundedCornerShape(100)
     Box(Modifier.weight(1f).height(COMPOSER_CONTROL_HEIGHT)) {
+        // The microphone is not a Row child, so its footprint has to be held back from the idle
+        // contents: without it a long model name stretches the capsule underneath the mic.
+        val micReserve = if (voice != null) COMPOSER_CONTROL_HEIGHT + COMPOSER_MIC_CAPSULE_GAP else 0.dp
         Layout(
             modifier = Modifier.align(Alignment.CenterStart)
                 .height(COMPOSER_CONTROL_HEIGHT)
@@ -122,7 +127,14 @@ internal fun RowScope.ComposerControlGroup(
             // the microphone, and the capsule end keeps the same gap to send in every phase.
             val inset = (COMPOSER_CAPSULE_SEND_GAP - COMPOSER_MIC_SEND_GAP).roundToPx()
             val maxWidth = (constraints.maxWidth - inset).coerceAtLeast(0)
-            val idle = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val reserved = micReserve.roundToPx()
+            val idle = measurables.first().measure(
+                constraints.copy(
+                    minWidth = 0,
+                    minHeight = 0,
+                    maxWidth = (constraints.maxWidth - reserved).coerceAtLeast(0),
+                ),
+            )
             val overlay = measurables.getOrNull(1)?.measure(
                 Constraints.fixed(maxWidth, constraints.maxHeight),
             )
@@ -171,20 +183,28 @@ internal fun RowScope.ComposerModelSelector(
     val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp)
     BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
         val availableWidth = if (constraints.hasBoundedWidth) maxWidth else Dp.Unspecified
-        val labelMaxWidth = if (availableWidth.isSpecified) availableWidth - MODEL_SELECTOR_PADDING * 2 else Dp.Unspecified
+        // The capsule may run up to the microphone and not one dp further; the group's measurement
+        // already holds the mic's footprint back, so here only the group's leftover space matters.
+        val labelMaxWidth = if (availableWidth.isSpecified) {
+            (availableWidth - MODEL_SELECTOR_PADDING * 2).coerceAtLeast(0.dp)
+        } else {
+            Dp.Unspecified
+        }
         val textMeasurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        // The final button width, measured on its own so that no animated value ever constrains the
-        // button or its label: 8 dp padding on each side, the button's minimum width, and the space
-        // left in the controls group.
-        val targetWidth = with(density) {
-            val labelWidth = textMeasurer.measure(
-                text = AnnotatedString(displayText),
+        fun measureLabelWidth(text: String): Dp = with(density) {
+            textMeasurer.measure(
+                text = AnnotatedString(text),
                 style = labelStyle,
                 maxLines = 1,
                 softWrap = false,
             ).size.width.toDp()
-            (labelWidth + MODEL_SELECTOR_PADDING * 2)
+        }
+        // The final button width, measured on its own so that no animated value ever constrains the
+        // button or its label: padding on both sides, the button's minimum width, and the space left
+        // in the controls group.
+        val targetWidth = with(density) {
+            (measureLabelWidth(displayText) + MODEL_SELECTOR_PADDING * 2)
                 .coerceAtLeast(ButtonDefaults.MinWidth)
                 .let { width -> if (availableWidth.isSpecified) width.coerceAtMost(availableWidth) else width }
         }
@@ -367,6 +387,7 @@ fun Modifier.verticalScrollbar(
 internal fun NativeSearchMenuItem(
     checked: Boolean,
     provider: String,
+    hint: String? = null,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -374,13 +395,17 @@ internal fun NativeSearchMenuItem(
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    painter = painterResource(R.drawable.provider_openai),
+                    painter = painterResource(if (provider == "DeepSeek") R.drawable.provider_deepseek else R.drawable.provider_openai),
                     contentDescription = null,
                     tint = LocalContentColor.current,
                     modifier = Modifier.size(CHAT_DROPDOWN_MENU_ICON_SIZE_DP.dp),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(stringResource(R.string.openai_search))
+                Column {
+                    val label = if (provider == "DeepSeek") R.string.deepseek_search else R.string.openai_search
+                    Text(stringResource(label))
+                    if (hint != null) Text(hint, style = ChatType.micro)
+                }
                 Spacer(modifier = Modifier.width(10.dp))
                 ProviderBadge(provider)
             }
@@ -401,12 +426,12 @@ internal fun NativeSearchMenuItem(
 @Composable
 internal fun ProviderBadge(provider: String) {
     val badgeColor = when (provider.lowercase()) {
-        "google", "gemini", "openai" -> MaterialTheme.colorScheme.onPrimaryContainer
+        "google", "gemini", "openai", "deepseek" -> MaterialTheme.colorScheme.onPrimaryContainer
         "anthropic" -> Color(0xFFD97757)
         else -> MaterialTheme.colorScheme.primary
     }
     val badgeBackground = when (provider.lowercase()) {
-        "google", "gemini", "openai" -> MaterialTheme.colorScheme.primaryContainer
+        "google", "gemini", "openai", "deepseek" -> MaterialTheme.colorScheme.primaryContainer
         else -> badgeColor.copy(alpha = 0.15f)
     }
     Surface(

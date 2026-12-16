@@ -86,6 +86,8 @@ internal data class ToolPresentation(
     val rawTextResult: String?,
     val rawStructuredResult: String?,
     val liveOutput: String?,
+    /** Live copy completion for long file transfers, 0..1; null outside a running transfer. */
+    val liveFraction: Float? = null,
     val subject: String?,
     val device: String?,
     /** Web-search backend that answered, as reported by the search tool's envelope. */
@@ -164,7 +166,7 @@ internal object ToolPresentationResolver {
     private fun compute(segment: MessageSegment): ToolPresentation {
         val toolName = if (segment.remoteToolSource == null) {
             com.newoether.agora.tool.BuiltInToolNames.canonical(segment.toolName.orEmpty())
-        } else segment.toolName.orEmpty()
+        } else if (segment.isImageGenerationSegment()) "image_generate" else segment.toolName.orEmpty()
         val remoteShell = if (segment.remoteToolSource != null && isRemoteShellTool(toolName)) {
             mapRemoteToolDetail(segment.remoteToolSource, toolName, segment.toolArgs,
                 segment.toolResult ?: segment.toolProgress, segment.toolState)
@@ -286,6 +288,7 @@ internal object ToolPresentationResolver {
             rawTextResult = segment.toolResultText,
             rawStructuredResult = segment.toolStructuredResult,
             liveOutput = segment.toolProgress,
+            liveFraction = segment.toolProgressFraction,
             subject = normalizeToolSummarySubject(
                 remoteShell?.codeArgument?.text ?: subject(kind, args, resultObject)
                     ?: subject(kind, args, resultEnvelope)
@@ -353,7 +356,7 @@ internal object ToolPresentationResolver {
         "skill_create" -> ToolKind.SKILL_CREATE
         "skill_edit" -> ToolKind.SKILL_EDIT
         "skill_delete" -> ToolKind.SKILL_DELETE
-        "web_search", "openai_search", "google_search" -> ToolKind.WEB_SEARCH
+        "web_search", "openai_search", "deepseek_search", "google_search" -> ToolKind.WEB_SEARCH
         "web_fetch" -> ToolKind.WEB_FETCH
         "conversation_search" -> ToolKind.CONVERSATION_SEARCH
         "conversation_list" -> ToolKind.CONVERSATION_LIST

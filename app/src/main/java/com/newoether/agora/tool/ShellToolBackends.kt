@@ -81,7 +81,7 @@ internal sealed interface Backend {
     val supportsStandardTools: Boolean get() = device?.type != "ssh"
     suspend fun startJob(cmd: String, workdir: String, timeoutMs: Int, description: String = ""): String =
         error("Durable jobs are not supported on $serverName")
-    suspend fun listJobs(offset: Int = 0, limit: Int = 100): String =
+    suspend fun listJobs(offset: Int = 0, limit: Int = 10): String =
         error("Durable jobs are not supported on $serverName")
     suspend fun getJob(jobId: String): String = error("Durable jobs are not supported on $serverName")
     suspend fun stopJob(jobId: String, callTimeoutMillis: Long? = null): String =
@@ -161,8 +161,7 @@ internal class ConchBackend(override val device: ShellDeviceConfig) : Backend {
         val handle = try {
             com.newoether.agora.util.NetworkRetryPolicy.retry(
                 canRetry = { failure ->
-                    com.newoether.agora.util.NetworkRetryPolicy
-                        .isReplayableUnanswered(failure, progress.statusCode)
+                    progress.canRetryWrite(failure)
                 },
             ) {
                 prepared = client.prepareRequest(cmd, timeoutMs, workdir)

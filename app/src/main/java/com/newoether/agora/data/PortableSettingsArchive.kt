@@ -104,6 +104,7 @@ internal object PortableSettingsArchive {
         put("imageQualityMaxLongEdge", JsonPrimitive(imageQuality.customMaxLongEdge))
         put("imageQualityJpegQuality", JsonPrimitive(imageQuality.customJpegQuality))
         SpeechRecognitionPortableSettings.export(sm.speechRecognition).forEach { (key, value) -> put(key, value) }
+        TextToSpeechPortableSettings.export(sm.textToSpeech).forEach { (key, value) -> put(key, value) }
         put("imageGenEnabled", JsonPrimitive(sm.imageGenEnabled.first()))
         putNullableString("imageGenModel", sm.imageGenModel.first())
         put("imageGenSize", JsonPrimitive(sm.imageGenSize.first()))
@@ -128,6 +129,8 @@ internal object PortableSettingsArchive {
         put("askUserEnabled", JsonPrimitive(sm.askUserEnabled.first()))
         put("askUserTimeoutMinutes", JsonPrimitive(sm.askUserTimeoutMinutes.first()))
         put("todoEnabled", JsonPrimitive(sm.todoEnabled.first()))
+        put("goalEnabled", JsonPrimitive(sm.plan.goalEnabled.first()))
+        put("planAfterCompact", JsonPrimitive(sm.plan.planAfterCompact.first()))
         put("subagentToolsEnabled", JsonPrimitive(sm.subagentToolsEnabled.first()))
         put("subagentDeleteEnabled", JsonPrimitive(sm.subagentDeleteEnabled.first()))
         val subagentMaxTotal = sm.subagentMaxTotal.first()
@@ -146,6 +149,7 @@ internal object PortableSettingsArchive {
         putEncoded("customProviders", sm.customProviders.first())
         putEncoded("providerList", sm.providerListStore.providerList.first())
         putEncoded("hiddenProviderModels", sm.providerListStore.hiddenProviderModels.first())
+        put("mcpToolsEnabled", JsonPrimitive(sm.mcpToolsEnabled.first()))
         putEncoded("mcpServers", sm.mcpServers.first().map(McpServerConfig::withoutSecrets))
 
         put("proxyEnabled", JsonPrimitive(sm.proxyEnabled.first()))
@@ -162,9 +166,11 @@ internal object PortableSettingsArchive {
         put("dynamicColor", JsonPrimitive(sm.dynamicColor.first()))
         put("blurEffectsEnabled", JsonPrimitive(sm.blurEffectsEnabled.first()))
         put("reduceMotion", JsonPrimitive(sm.reduceMotion.first()))
+        put("messageNavigation", JsonPrimitive(sm.messageNavigation.first()))
         put("stickToBottom", JsonPrimitive(sm.stickToBottom.first()))
         put("parseInlineDollarMath", JsonPrimitive(sm.parseInlineDollarMath.first()))
         put("autoWrapCodeBlocks", JsonPrimitive(sm.autoWrapCodeBlocks.first()))
+        put("codeBlockFontSizeSp", JsonPrimitive(sm.codeBlockFontSizeSp.first()))
         put("hapticsEnabled", JsonPrimitive(sm.hapticsEnabled.first()))
         put("detailedTokenUsage", JsonPrimitive(sm.detailedTokenUsage.first()))
         put("toolCallDisplayMode", JsonPrimitive(sm.toolCallDisplayMode.first()))
@@ -213,6 +219,7 @@ internal object PortableSettingsArchive {
         val previousMcpServers = sm.mcpServers.first()
         val previousEmbeddingModels = sm.embeddingModels.first()
         val previousSpeech = sm.speechRecognition.snapshot()
+        val previousTts = sm.textToSpeech.snapshot()
         val previousFontPath = sm.customFontPath.first()
         val previousFontName = sm.customFontName.first()
         val previousCustomProviders = sm.customProviders.first()
@@ -414,6 +421,7 @@ internal object PortableSettingsArchive {
             customJpegQuality = obj.int("imageQualityJpegQuality"),
         )
         SpeechRecognitionPortableSettings.restore(obj, sm.speechRecognition, previousSpeech, replace)
+        TextToSpeechPortableSettings.restore(obj, sm.textToSpeech, previousTts, replace)
         obj.boolean("imageGenEnabled")?.let { sm.saveImageGenEnabled(it) }
         if (obj.containsKey("imageGenModel")) {
             sm.saveImageGenModel(obj.nullableString("imageGenModel")?.let(::remapModel))
@@ -447,6 +455,8 @@ internal object PortableSettingsArchive {
         obj.boolean("askUserEnabled")?.let { sm.saveAskUserEnabled(it) }
         obj.int("askUserTimeoutMinutes")?.let { sm.saveAskUserTimeoutMinutes(it) }
         obj.boolean("todoEnabled")?.let { sm.saveTodoEnabled(it) }
+        obj.boolean("goalEnabled")?.let { sm.plan.saveGoalEnabled(it) }
+        obj.boolean("planAfterCompact")?.let { sm.plan.savePlanAfterCompact(it) }
         obj.boolean("subagentToolsEnabled")?.let { sm.saveSubagentToolsEnabled(it) }
         obj.boolean("subagentDeleteEnabled")?.let { sm.saveSubagentDeleteEnabled(it) }
         val subagentMaxTotal = obj.int("subagentMaxTotal")
@@ -515,6 +525,7 @@ internal object PortableSettingsArchive {
             replace = replace,
         )
 
+        obj.boolean("mcpToolsEnabled")?.let { sm.saveMcpToolsEnabled(it) }
         val mcpElement = obj["mcpServers"]
         if (mcpElement != null || replace) {
             val decoded = mcpElement
@@ -532,6 +543,40 @@ internal object PortableSettingsArchive {
             )
         }
 
+        restoreProxyAppearanceAndDefaults(
+            obj = obj,
+            sm = sm,
+            replace = replace,
+            restoredCustomFont = restoredCustomFont,
+            previousFontPath = previousFontPath,
+            previousFontName = previousFontName,
+        )
+
+        val activePromptKey = when {
+            obj.containsKey("activeSystemPromptId") -> "activeSystemPromptId"
+            obj.containsKey("active_system_prompt_id") -> "active_system_prompt_id"
+            else -> null
+        }
+        if (activePromptKey != null) {
+            sm.setActiveSystemPromptId(
+                resolveSystemPromptId(obj.nullableString(activePromptKey)),
+            )
+        } else if (replace) {
+            sm.setActiveSystemPromptId(null)
+        }
+
+        sm.invalidatePortableModelCaches()
+        return warnings
+    }
+
+    private suspend fun restoreProxyAppearanceAndDefaults(
+        obj: JsonObject,
+        sm: SettingsManager,
+        replace: Boolean,
+        restoredCustomFont: RestoredCustomFont?,
+        previousFontPath: String,
+        previousFontName: String,
+    ) {
         obj.boolean("proxyEnabled")?.let { sm.saveProxyEnabled(it) }
         obj.string("proxyType")?.let { sm.saveProxyType(it) }
         obj.string("proxyHost")?.let { sm.saveProxyHost(it) }
@@ -546,9 +591,11 @@ internal object PortableSettingsArchive {
         obj.boolean("dynamicColor")?.let { sm.saveDynamicColor(it) }
         obj.boolean("blurEffectsEnabled")?.let { sm.saveBlurEffectsEnabled(it) }
         obj.boolean("reduceMotion")?.let { sm.saveReduceMotion(it) }
+        obj.boolean("messageNavigation")?.let { sm.saveMessageNavigation(it) }
         obj.boolean("stickToBottom")?.let { sm.saveStickToBottom(it) }
         obj.boolean("parseInlineDollarMath")?.let { sm.saveParseInlineDollarMath(it) }
         obj.boolean("autoWrapCodeBlocks")?.let { sm.saveAutoWrapCodeBlocks(it) }
+        obj.int("codeBlockFontSizeSp")?.let { sm.saveCodeBlockFontSizeSp(it) }
         obj.boolean("hapticsEnabled")?.let { sm.saveHapticsEnabled(it) }
         obj.boolean("detailedTokenUsage")?.let { sm.saveDetailedTokenUsage(it) }
         obj.string("toolCallDisplayMode")?.let { sm.saveToolCallDisplayMode(it) }
@@ -598,22 +645,6 @@ internal object PortableSettingsArchive {
         if (obj.containsKey("defaultPresencePenalty")) {
             sm.saveDefaultPresencePenalty(obj.float("defaultPresencePenalty"))
         }
-
-        val activePromptKey = when {
-            obj.containsKey("activeSystemPromptId") -> "activeSystemPromptId"
-            obj.containsKey("active_system_prompt_id") -> "active_system_prompt_id"
-            else -> null
-        }
-        if (activePromptKey != null) {
-            sm.setActiveSystemPromptId(
-                resolveSystemPromptId(obj.nullableString(activePromptKey)),
-            )
-        } else if (replace) {
-            sm.setActiveSystemPromptId(null)
-        }
-
-        sm.invalidatePortableModelCaches()
-        return warnings
     }
 
     private fun JsonObject.string(key: String): String? =

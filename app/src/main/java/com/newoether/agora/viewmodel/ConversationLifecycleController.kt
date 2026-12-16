@@ -15,8 +15,9 @@ import kotlinx.coroutines.withContext
  * Coordinates durable conversation metadata changes and deletion cleanup for every client.
  *
  * A deletion is issued by one [ChatClient] (its origin). The origin covers its own page while it
- * shows the conversation; clients still showing it return to its surviving parent, or New Chat
- * when no parent remains. Clients other than the origin are told why first.
+ * shows the conversation; clients still showing it, or one of the Subagent children deleted with
+ * it, return to their surviving parent, or New Chat when no parent remains. Clients other than the
+ * origin are told why first.
  */
 internal class ConversationLifecycleController(
     private val conversations: ConversationRepository,
@@ -25,6 +26,7 @@ internal class ConversationLifecycleController(
     private val stopLoop: suspend (String) -> Unit,
     private val tryWithConversationLock: suspend (String, suspend () -> Unit) -> Boolean,
     private val removeRuntime: (String) -> Unit,
+    private val hasProcessOwner: (String) -> Boolean,
     private val stopGeneration: suspend (conversationId: String, origin: ChatClient) -> Unit,
     private val deletedElsewhereText: () -> String,
     private val deletedByParentText: () -> String = deletedElsewhereText,
@@ -64,7 +66,8 @@ internal class ConversationLifecycleController(
         val confirmedMessageIds = expectedMessageIds?.toSet()
         val job = scope.launch(ioDispatcher) {
             var deleted = false
-            var viewersAtCommit = emptyList<ChatClient>()
+            var viewersAtCommit = emptyList<DeletedViewer>()
+            var deletedConversationIds = emptyList<String>()
             var parentConversationId: String? = null
             val selectedAtDispatch = origin.openConversationId == conversationId
             var transitionRequestId: Long? = null
@@ -89,6 +92,10 @@ internal class ConversationLifecycleController(
                     }
                     return@launch
                 }
+                // An unopened conversation can still have a durable Run from the previous process.
+                // Capture its identity before Stop so a new Run can never be mistaken for that one.
+                val interruptedRunId = if (hasProcessOwner(conversationId)) null
+                    else conversations.getLiveRun(conversationId)?.id
                 // Running execution owns the coordinator until its coroutine finishes. Await the
                 // canonical Stop barriers outside that lock, including for nonviewed owners.
                 stopLoop(conversationId)
@@ -106,15 +113,36 @@ internal class ConversationLifecycleController(
                         }
                         return@tryWithConversationLock
                     }
-                    if (conversations.getLiveRun(conversationId) != null) {
+                    val live = conversations.getLiveRun(conversationId)
+                    if (live != null && interruptedRunId != null && live.id == interruptedRunId &&
+                        !hasProcessOwner(conversationId)
+                    ) {
+                        // The coordinator now excludes execution. Recover only this confirmed owner.
+                        conversations.recoverConversationRuntime(conversationId)
+                        if (conversations.getLiveRun(conversationId) != null) return@tryWithConversationLock
+                        if (clients.isSubmissionFrozen(conversationId) ||
+                            !matchesConfirmation(conversationId, confirmedMessageIds)
+                        ) return@tryWithConversationLock
+                    } else if (live != null) {
                         runCatching {
                             DebugLog.w("ConversationLifecycle", "Delete aborted for $conversationId: live run present")
                         }
                         return@tryWithConversationLock
                     }
                     parentConversationId = conversations.getConversation(conversationId)?.parentConversationId
-                    viewersAtCommit = clients.showing(conversationId)
+                    // Durable deletion also removes this conversation's Subagent children. Their
+                    // parent is gone with it, so a viewer of any child settles to New Chat instead
+                    // of keeping a selection whose row no longer exists.
+                    val childConversationIds = conversations.getSubagentIds(conversationId)
+                    viewersAtCommit = childConversationIds.flatMap { childId ->
+                        clients.showing(childId).map { viewer ->
+                            DeletedViewer(viewer, childId, parentConversationId = null)
+                        }
+                    } + clients.showing(conversationId).map { viewer ->
+                        DeletedViewer(viewer, conversationId, parentConversationId)
+                    }
                     conversations.deleteConversation(conversationId)
+                    deletedConversationIds = childConversationIds + conversationId
                     deleted = true
                 }
                 if (!lockAcquired) {
@@ -123,13 +151,16 @@ internal class ConversationLifecycleController(
                     }
                 }
                 if (deleted) {
-                    removeRuntime(conversationId)
+                    deletedConversationIds.forEach(removeRuntime)
                     if (viewersAtCommit.isNotEmpty()) {
                         withContext(mainDispatcher) {
                             viewersAtCommit.forEach { viewer ->
-                                if (viewer !== origin) viewer.showSnackbar(deletedElsewhereText())
+                                if (viewer.client !== origin) viewer.client.showSnackbar(deletedElsewhereText())
                                 // The selection owner rejects settlement over a newer selection.
-                                viewer.settleDeletedConversation(conversationId, parentConversationId)
+                                viewer.client.settleDeletedConversation(
+                                    viewer.conversationId,
+                                    viewer.parentConversationId,
+                                )
                             }
                         }
                     }
@@ -147,7 +178,7 @@ internal class ConversationLifecycleController(
             } finally {
                 withContext(NonCancellable + mainDispatcher) {
                     pendingDeletes.remove(conversationId, request)
-                    if (selectedAtDispatch && (!deleted || origin !in viewersAtCommit)) {
+                    if (selectedAtDispatch && (!deleted || viewersAtCommit.none { it.client === origin })) {
                         origin.failTreeMutation(transitionRequestId)
                     }
                     onResult(deleted)
@@ -204,3 +235,10 @@ internal class ConversationLifecycleController(
         expectedMessageIds == null || conversations.getMessageTopologySnapshot(conversationId)
             .mapTo(linkedSetOf()) { it.id } == expectedMessageIds
 }
+
+/** One client that kept showing a conversation removed by this transaction. */
+private data class DeletedViewer(
+    val client: ChatClient,
+    val conversationId: String,
+    val parentConversationId: String?,
+)

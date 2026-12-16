@@ -37,7 +37,7 @@ import com.newoether.agora.data.SpeechEngineType
 import com.newoether.agora.data.SpeechRecognitionConfig
 import com.newoether.agora.speech.LocalSpeechModelStatus
 import com.newoether.agora.speech.LocalSpeechModels
-import com.newoether.agora.speech.LocalSpeechSource
+import com.newoether.agora.data.ModelDownloadSource
 import com.newoether.agora.speech.SpeechCloudPreset
 import com.newoether.agora.speech.SpeechCloudPresets
 import com.newoether.agora.speech.SpeechLanguages
@@ -98,7 +98,7 @@ internal fun SpeechRecognitionEditor(
             language = initial.language,
             vocabulary = initial.vocabulary,
             preferOffline = initial.preferOffline,
-            downloadSource = LocalSpeechSource.fromId(initial.downloadSource).id,
+            downloadSource = ModelDownloadSource.fromId(initial.downloadSource).id,
         )
     }
     var draft by remember(initial.id) { mutableStateOf(start) }
@@ -126,30 +126,30 @@ internal fun SpeechRecognitionEditor(
 
     val guardedBack = rememberUnsavedChangesBack(hasUnsavedChanges = draft != start, onBack = onBack)
 
+    fun buildConfig(): SpeechRecognitionConfig = initial.copy(
+        name = draft.name.trim().ifBlank { defaultName },
+        protocol = if (isCloud) preset.protocol else initial.protocol,
+        presetId = when {
+            isCloud -> preset.id
+            localModel != null -> localModel.id
+            else -> ""
+        },
+        baseUrl = if (isCloud) draft.baseUrl.trim() else "",
+        model = when {
+            isCloud -> draft.model.trim()
+            localModel != null -> localModel.displayName
+            else -> ""
+        },
+        apiKey = if (isCloud) effectiveKey else "",
+        language = if (showLanguage) draft.language else "",
+        vocabulary = if (showVocabulary) draft.vocabulary.trim() else "",
+        preferOffline = initial.type == SpeechEngineType.SYSTEM && draft.preferOffline,
+        downloadSource = if (isLocal) draft.downloadSource else "",
+    )
+
     fun save() {
         if (!canSave) return
-        viewModel.speechInput.upsert(
-            initial.copy(
-                name = draft.name.trim().ifBlank { defaultName },
-                protocol = if (isCloud) preset.protocol else initial.protocol,
-                presetId = when {
-                    isCloud -> preset.id
-                    localModel != null -> localModel.id
-                    else -> ""
-                },
-                baseUrl = if (isCloud) draft.baseUrl.trim() else "",
-                model = when {
-                    isCloud -> draft.model.trim()
-                    localModel != null -> localModel.displayName
-                    else -> ""
-                },
-                apiKey = if (isCloud) effectiveKey else "",
-                language = if (showLanguage) draft.language else "",
-                vocabulary = if (showVocabulary) draft.vocabulary.trim() else "",
-                preferOffline = initial.type == SpeechEngineType.SYSTEM && draft.preferOffline,
-                downloadSource = if (isLocal) draft.downloadSource else "",
-            ),
-        )
+        viewModel.speechInput.upsert(buildConfig())
         onBack()
     }
 
@@ -168,7 +168,7 @@ internal fun SpeechRecognitionEditor(
                 LocalSpeechModelGroup(
                     store = viewModel.speechInput.localModels,
                     model = localModel,
-                    source = LocalSpeechSource.fromId(draft.downloadSource),
+                    source = ModelDownloadSource.fromId(draft.downloadSource),
                     onModelChange = { next ->
                         draft = draft.copy(
                             presetId = next.id,
@@ -352,6 +352,14 @@ internal fun SpeechRecognitionEditor(
                             )
                         }
                     }
+                    add {
+                        SttTestSettingsItem(
+                            viewModel = viewModel,
+                            config = buildConfig(),
+                            ownerId = "stt_editor_test_${initial.id}",
+                            enabled = canSave,
+                        )
+                    }
                 },
             )
         }
@@ -367,9 +375,10 @@ internal fun SpeechDropdownItem(
     selectedLabel: String,
     options: List<Pair<String, String>>,
     selectedKey: String,
+    enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(enabled) { mutableStateOf(false) }
     SettingsItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(description) },
@@ -379,7 +388,8 @@ internal fun SpeechDropdownItem(
                 Text(
                     selectedLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (enabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                     textAlign = TextAlign.End,
                     modifier = Modifier.widthIn(max = 120.dp),
                 )
@@ -392,6 +402,7 @@ internal fun SpeechDropdownItem(
                     options.forEach { (key, label) ->
                         AgoraDropdownMenuItem(
                             text = { Text(label) },
+                            enabled = enabled,
                             leadingIcon = {
                                 if (key == selectedKey) {
                                     Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
@@ -406,6 +417,6 @@ internal fun SpeechDropdownItem(
                 }
             }
         },
-        modifier = Modifier.clickable { expanded = true },
+        modifier = Modifier.clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { expanded = true },
     )
 }

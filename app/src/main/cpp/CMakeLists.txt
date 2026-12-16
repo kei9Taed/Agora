@@ -22,7 +22,11 @@ set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
 set(GGML_CPU_ALL_VARIANTS ON CACHE BOOL "" FORCE)
-set(GGML_CPU_KLEIDIAI ON CACHE BOOL "" FORCE)
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(GGML_CPU_KLEIDIAI ON CACHE BOOL "" FORCE)
+else()
+    set(GGML_CPU_KLEIDIAI OFF CACHE BOOL "" FORCE)
+endif()
 set(GGML_VULKAN OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 
@@ -77,6 +81,7 @@ target_compile_definitions(ggml-base PRIVATE GGML_COMMIT="unknown")
 add_library(agora_llama SHARED
     llama_jni.cpp
     llama_chat_jni.cpp
+    llama_chat_vision_jni.cpp
     llama_chat_callbacks.cpp
     llama_chat_template.cpp
     llama_chat_generation.cpp

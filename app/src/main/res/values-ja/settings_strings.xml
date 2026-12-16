@@ -64,6 +64,10 @@
     <string name="img_save_failed">保存に失敗しました</string>
     <string name="img_info_dimensions">寸法</string>
     <string name="img_info_size">サイズ</string>
+    <string name="audio_action_save">ミュージックに保存</string>
+    <string name="audio_saved">ミュージックに保存しました</string>
+    <string name="audio_info_duration">再生時間</string>
+    <string name="audio_info_format">形式</string>
     <string name="custom_provider_name_label">プロバイダー名</string>
     <string name="custom_provider_name_error">名前が既に存在するか、無効です</string>
     <string name="custom_provider_url_error">ベース URL は必須です</string>
@@ -102,6 +106,8 @@
     <string name="template_empty_hint">項目がありません。下にテキストまたは変数を追加してください。</string>
     <string name="template_add_text">テキストを追加</string>
     <string name="template_add_variable">変数を追加</string>
+    <string name="template_user_message">ユーザーのメッセージ</string>
+    <string name="template_assistant_reply">アシスタントの返信</string>
     <string name="template_preview">プレビュー</string>
     <string name="template_preview_empty">(空)</string>
     <string name="template_variable_picker_title">変数を選択</string>
@@ -176,11 +182,13 @@
     <string name="gen_thinking_level_high">高</string>
     <string name="gen_thinking_level_minimal">極低</string>
     <string name="gen_thinking_level_xhigh">超高</string>
+    <string name="gen_thinking_level_persistent">持続思考（24時間）</string>
     <string name="gen_thinking_level_max">最大</string>
     <string name="thinking_effort_label">思考強度</string>
     <string name="thinking_effort_desc">回答前にモデルがどれだけ徹底的に推論するかを制御します</string>
     <string name="thinking_use_budget">思考予算を使用</string>
     <string name="thinking_budget_input_label">予算（トークン）</string>
+    <string name="thinking_control_on">オン</string>
     <string name="thinking_control_off">オフ</string>
     <string name="thinking_control_auto">自動</string>
     <string name="thinking_control_quick">高速</string>
@@ -329,10 +337,8 @@
     <string name="sandbox_verifying_rootfs">ダウンロードを検証中…</string>
     <string name="sandbox_validating_rootfs">Linux システムを検証中…</string>
     <string name="sandbox_preparing_rootfs">準備中…</string>
-    <string name="sandbox_mirror">ソフトウェアソース</string>
     <string name="sandbox_mirror_desc">このソースから Linux システムとパッケージをダウンロードします</string>
     <string name="sandbox_mirror_official">公式</string>
-    <string name="sandbox_mirror_tuna">中国ミラー (TUNA)</string>
     <string name="sandbox_mirror_applied">パッケージソースを更新しました</string>
     <string name="sandbox_mirror_failed">パッケージソースを更新できませんでした</string>
     <string name="sandbox_install_failed">インストールに失敗しました</string>
@@ -382,6 +388,7 @@
     <string name="generating_response">応答を生成中…</string>
     <string name="transcription_label">画像の文字起こし</string>
     <string name="transcription_label_numbered">画像の文字起こし %1$d</string>
+    <string name="gguf_vision">画像認識 +%1$s</string>
     <string name="provider_vision_badge">ビジョン</string>
     <string name="prompt_content">プロンプト</string>
 
@@ -458,6 +465,9 @@
     <string name="parse_inline_dollar_math_desc">無効にすると、$ x $ のようなドル記号1つの式は通常のテキストとして表示されます。他の数式デリミターは影響を受けません。</string>
     <string name="auto_wrap_code_blocks">コードブロックの自動折り返し</string>
     <string name="auto_wrap_code_blocks_desc">コードブロック内の長い行は横スクロールせず折り返して表示します。</string>
+    <string name="code_block_font_size">コードフォントサイズ</string>
+    <string name="code_block_font_size_desc">チャット画面のコードブロック内の文字サイズを調整します。</string>
+    <string name="code_block_font_size_value">%1$d sp</string>
     <string name="reduce_motion">モーションを減らす</string>
     <string name="reduce_motion_desc">継続的な動きや大きな空間移動を減らし、フェード、直接操作、必要な状態フィードバックは維持します。</string>
 
@@ -570,6 +580,26 @@
     <string name="install_guide_run_command">コマンドをコピーして実行する</string>
     <string name="conch_guide_finish">インストーラーが表示したサービスアドレスと API キーでデバイスを追加します。</string>
     <string name="filo_guide_finish">指示に従って Windows アカウントと接続元を選び、インストーラーが表示したサービス URL とアクセストークンでデバイスを追加します。</string>
+    <string name="delivery_title">送信方法</string>
+    <string name="delivery_link">サンドボックスリンク</string>
+    <string name="delivery_image">画像を埋め込む</string>
+    <string name="delivery_frames">フレームを埋め込む</string>
+    <string name="delivery_pages">ページを埋め込む</string>
+    <string name="delivery_text">テキストを埋め込む</string>
+    <string name="delivery_files">その他のファイル</string>
+    <string name="delivery_pending">要確認</string>
+    <string name="delivery_apply">適用</string>
+    <string name="delivery_frame_count">%1$d フレーム</string>
+    <string name="delivery_blocked">リンクを使用できません。アクセスを復元するか、送信方法を変更するか、添付を削除してください。</string>
+    <string name="delivery_link_pdf">ツールは選択していないページを含む PDF 全体を読み取れます。</string>
+    <string name="delivery_link_video">ツールは音声を含む動画全体にアクセスできます。</string>
+    <string name="delivery_link_original">モデルはファイルのパスを受け取り、サンドボックスで元のファイルを開けます。</string>
+    <string name="delivery_embed_text">モデルは抽出したテキストを直接受け取ります。</string>
+    <string name="delivery_embed_image">モデルは画像を直接確認できます（約 %1$d トークン）。</string>
+    <string name="delivery_embed_pdf">モデルには選択したページだけが画像として届きます（約 %1$d トークン）。</string>
+    <string name="delivery_embed_video">モデルには音声を含まない静止画が届きます（約 %1$d トークン）。</string>
+    <string name="delivery_vision">視覚機能が必要です。ビジョンプロジェクターを追加するかモデルを変更してください。</string>
+    <string name="delivery_failed">変更できません。再試行するか原本を再度添付してください。</string>
 
     <!-- Tor / Darknet -->
     <string name="onion_section_title">Tor / Darknet</string>

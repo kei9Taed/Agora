@@ -3,6 +3,7 @@ package com.newoether.agora.viewmodel
 import com.newoether.agora.api.HttpClient
 import com.newoether.agora.api.ProviderConfig
 import com.newoether.agora.api.StreamEvent
+import com.newoether.agora.api.util.ThinkingParser
 import com.newoether.agora.data.BuiltInPrompts
 import com.newoether.agora.data.isAnthropicCacheEnabledForProvider
 import com.newoether.agora.data.anthropicCacheTtlForProvider
@@ -25,6 +26,14 @@ private val TITLE_WHITESPACE = Regex("\\s+")
 
 private const val INITIAL_CONVERSATION_TITLE_MAX_CODE_POINTS = 32
 
+/** A reply can run to thousands of characters; the title prompt only needs its opening. */
+private const val TITLE_SOURCE_REPLY_MAX_CODE_POINTS = 1_200
+
+private fun String.excerptCodePoints(limit: Int): String {
+    if (codePointCount(0, length) <= limit) return this
+    return substring(0, offsetByCodePoints(0, limit - 1)).trimEnd() + "…"
+}
+
 internal fun initialConversationTitle(prompt: String, fallback: String): String {
     val normalized = prompt.replace(TITLE_WHITESPACE, " ").trim()
     if (normalized.isEmpty()) return fallback
@@ -35,8 +44,28 @@ internal fun initialConversationTitle(prompt: String, fallback: String): String 
     return normalized.substring(0, prefixEnd).trimEnd() + "…"
 }
 
-internal fun fallbackConversationTitle(response: String): String =
-    response.replace(TITLE_WHITESPACE, " ").trim().take(60)
+// A template may prefill the opening delimiter and return only its closing half.
+private val TITLE_REASONING_END = Regex(
+    """</(?:think|thinking|reasoning|analysis|thought)>|<channel\|>""", RegexOption.IGNORE_CASE,
+)
+private val TITLE_CONTROL = Regex(
+    """<\|(?:turn>|im_start\|>|start\|>)(?:model|assistant)\b|<\|channel\|>final<\|message\|>|<\|[\w.-]+\|>|<turn\|>|</?s>""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal suspend fun fallbackConversationTitle(response: String): String {
+    if ('<' !in response) return response.replace(TITLE_WHITESPACE, " ").trim().take(60)
+    // Parse before collapsing newlines or truncating. Reasoning can occupy the whole preview.
+    val parser = ThinkingParser()
+    val visible = StringBuilder()
+    val append: suspend (String) -> Unit = { visible.append(it) }
+    for (start in response.indices step 256) {
+        parser.feed(response.substring(start, minOf(start + 256, response.length)), false, append, {})
+    }
+    parser.flush(append, {})
+    val start = TITLE_REASONING_END.findAll(visible).lastOrNull()?.range?.last?.plus(1) ?: 0
+    return visible.substring(start).replace(TITLE_CONTROL, "").replace(TITLE_WHITESPACE, " ").trim().take(60)
+}
 
 internal fun titleSourceText(message: ChatMessage): String {
     if (message.text.isNotBlank()) return message.text.trim()
@@ -99,13 +128,14 @@ class ConversationTitleGenerator(
     suspend fun generateAndPersist(
         conversationId: String,
         runtimeSnapshot: ConversationGenerationSnapshot? = null,
+        includeReply: Boolean = false,
         onStarted: suspend () -> Unit = {},
     ): Result {
         val key = conversations to conversationId
         val completion = CompletableDeferred<Result>()
         activeRequests.putIfAbsent(key, completion)?.let { return it.await() }
         try {
-            val result = generate(conversationId, runtimeSnapshot, onStarted)
+            val result = generate(conversationId, runtimeSnapshot, includeReply, onStarted)
             completion.complete(result)
             return result
         } catch (e: CancellationException) {
@@ -124,9 +154,11 @@ class ConversationTitleGenerator(
     private suspend fun generate(
         conversationId: String,
         runtimeSnapshot: ConversationGenerationSnapshot?,
+        includeReply: Boolean,
         onStarted: suspend () -> Unit,
     ): Result {
         var sourceEntity: com.newoether.agora.data.local.MessageEntity? = null
+        var replyEntity: com.newoether.agora.data.local.MessageEntity? = null
         var sourceModel: String? = null
         // Freeze the selected path and its first user payload in one Room read.
         // Settings, notifications and local-model admission must not delay this source capture.
@@ -154,13 +186,35 @@ class ConversationTitleGenerator(
             val firstUser = path.firstOrNull { it.participant == Participant.USER }
             if (firstUser != null) {
                 sourceEntity = reader.getMessage(firstUser.id)?.takeIf { it.conversationId == conversationId }
+                // A manual regenerate titles from the answering turn as well; the automatic title
+                // fires as soon as a new chat is sent, where the prompt is all there is to read.
+                // Only a finished reply counts: a streaming one would contribute whichever fragment
+                // happened to arrive first.
+                val reply = if (!includeReply) null else {
+                    path.dropWhile { it.id != firstUser.id }.drop(1)
+                        .firstOrNull {
+                            it.participant == Participant.MODEL && it.status == MessageStatus.SUCCESS
+                        }
+                }
+                replyEntity = reply?.let { reader.getMessage(it.id) }
+                    ?.takeIf { it.conversationId == conversationId }
             }
             target
         } ?: return Result.Failure("Conversation not found")
-        val summary = sourceEntity?.let { entity ->
+        val promptText = sourceEntity?.let { entity ->
             projectProviderMessages(listOf(entity), includeStoredTranscriptions = true)
                 .singleOrNull()?.let(::titleSourceText)
         }.orEmpty()
+        val replyText = replyEntity?.let { entity ->
+            projectProviderMessages(listOf(entity), includeStoredTranscriptions = true)
+                .singleOrNull()?.let(::titleSourceText)
+        }.orEmpty().excerptCodePoints(TITLE_SOURCE_REPLY_MAX_CODE_POINTS)
+        // A missing reply leaves the prompt to title the conversation on its own.
+        val summary = when {
+            replyText.isBlank() -> promptText
+            promptText.isBlank() -> "Assistant: $replyText"
+            else -> "User: $promptText\n\nAssistant: $replyText"
+        }
         if (summary.isBlank()) return Result.Failure("Conversation has no usable text")
 
         settings.awaitInitialLoad()
@@ -223,7 +277,7 @@ class ConversationTitleGenerator(
                 requestKind = "title",
             ),
         )
-        var title = ""
+        val title = StringBuilder()
         var providerError: String? = null
         val usage = com.newoether.agora.data.RequestUsageTracker()
         suspend fun collectTitle() {
@@ -232,9 +286,9 @@ class ConversationTitleGenerator(
                     requestTrace.recordParsedEvent(event)
                     usage.observe(event)
                     when (event) {
-                        is StreamEvent.TextChunk -> title += event.text
+                        is StreamEvent.TextChunk -> title.append(event.text)
                         is StreamEvent.Retrying -> if (event.resetCurrentAttempt) {
-                            title = ""
+                            title.clear()
                             providerError = null
                         }
                         is StreamEvent.Error -> providerError = event.message
@@ -270,7 +324,7 @@ class ConversationTitleGenerator(
             DebugLog.e("ConversationTitleGenerator", "Title generation error: $error")
             return Result.Failure(error)
         }
-        val cleaned = fallbackConversationTitle(title)
+        val cleaned = fallbackConversationTitle(title.toString())
         if (cleaned.isBlank()) return Result.Failure("Provider returned an empty title")
 
         if (

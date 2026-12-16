@@ -1,12 +1,14 @@
 package com.newoether.agora.speech
 
+import com.newoether.agora.data.ModelDownloadSource
+
 import android.content.Context
 import android.os.StatFs
 import com.newoether.agora.api.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
@@ -41,7 +42,7 @@ internal const val SPEECH_MODELS_DIR = "speech-models"
  */
 internal class LocalSpeechModelStore(context: Context, private val scope: CoroutineScope) {
     private val root = File(context.applicationContext.filesDir, SPEECH_MODELS_DIR)
-    private val jobs = mutableMapOf<String, Job>()
+    private val jobs = ModelInstallJobs(scope)
     private val client = HttpClient.client.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS)
         .callTimeout(0, TimeUnit.SECONDS)
@@ -69,74 +70,99 @@ internal class LocalSpeechModelStore(context: Context, private val scope: Corout
         return model.files.all { File(dir, it.path).let { f -> f.isFile && f.length() == it.size } }
     }
 
-    fun download(model: LocalSpeechModel, source: LocalSpeechSource) {
-        synchronized(jobs) {
-            if (jobs[model.id]?.isActive == true) return
-            jobs[model.id] = scope.launch(Dispatchers.IO) {
-                try {
-                    runDownload(model, source)
-                    set(model, LocalSpeechModelStatus.Installed)
-                } catch (e: CancellationException) {
+    fun download(model: LocalSpeechModel, source: ModelDownloadSource) {
+        jobs.start(model.id) {
+            try {
+                runDownload(model, source)
+                set(model, LocalSpeechModelStatus.Installed)
+            } catch (e: Exception) {
+                if (e is CancellationException || !currentCoroutineContext().isActive) {
                     set(model, initialStatus(model))
-                    throw e
-                } catch (e: Exception) {
-                    set(model, LocalSpeechModelStatus.Failed(e.message ?: e.javaClass.simpleName))
-                } finally {
-                    synchronized(jobs) { jobs.remove(model.id) }
+                    throw CancellationException("Model download cancelled", e)
+                }
+                set(model, LocalSpeechModelStatus.Failed(e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+
+    /** Stops a running download. Partial files stay so the next attempt resumes. */
+    fun cancel(model: LocalSpeechModel) = jobs.cancel(model.id)
+
+    suspend fun delete(model: LocalSpeechModel) {
+        jobs.delete(model.id) {
+            directory(model).deleteRecursively()
+            set(model, initialStatus(model))
+        }
+    }
+
+    private suspend fun runDownload(model: LocalSpeechModel, source: ModelDownloadSource) {
+        val dir = directory(model)
+        val marker = File(dir, MARKER)
+        if (marker.exists() && !marker.delete()) throw IOException("Cannot reset model revision")
+        set(model, LocalSpeechModelStatus.Verifying)
+        val verified = mutableSetOf<String>()
+        val present = model.files.sumOf { file ->
+            val target = File(dir, file.path)
+            val part = File(dir, file.path + PART)
+            when {
+                verifiedModelFile(target, file.size, file.sha256) -> {
+                    verified += file.path
+                    file.size
+                }
+                part.isFile && part.length() <= file.size -> part.length()
+                else -> {
+                    if (part.isFile) part.delete()
+                    0L
                 }
             }
         }
-    }
-
-    /** Stops a running download; partial files stay so the next attempt resumes. */
-    fun cancel(model: LocalSpeechModel) {
-        synchronized(jobs) { jobs.remove(model.id) }?.cancel()
-    }
-
-    suspend fun delete(model: LocalSpeechModel) {
-        synchronized(jobs) { jobs.remove(model.id) }?.let { it.cancel(); it.join() }
-        withContext(Dispatchers.IO) { directory(model).deleteRecursively() }
-        set(model, LocalSpeechModelStatus.Missing)
-    }
-
-    private suspend fun runDownload(model: LocalSpeechModel, source: LocalSpeechSource) {
-        val dir = directory(model)
-        File(dir, MARKER).delete()
-        val present = model.files.sumOf { file ->
-            val target = File(dir, file.path)
-            when {
-                target.isFile && target.length() == file.size -> file.size
-                else -> File(dir, file.path + PART).takeIf { it.isFile }?.length() ?: 0L
-            }
-        }
-        val needed = model.totalBytes - present
+        val needed = (model.totalBytes - present).coerceAtLeast(0L)
         dir.mkdirs()
         if (StatFs(dir.path).availableBytes < needed + FREE_SPACE_MARGIN) {
             throw IOException("Not enough storage: ${formatSize(needed)} required")
         }
+
+        // Download every missing file in one continuous Downloading phase so the UI never flickers
+        // back and forth between Downloading and Verifying across small files.
+        val pendingVerify = mutableListOf<LocalSpeechModelFile>()
         var done = present
-        set(model, LocalSpeechModelStatus.Downloading(done, model.totalBytes))
-        for (file in model.files) {
-            val target = File(dir, file.path)
-            if (target.isFile && target.length() == file.size) continue
-            target.parentFile?.mkdirs()
-            val part = File(dir, file.path + PART)
-            val before = part.takeIf { it.isFile }?.length() ?: 0L
-            done -= before
-            fetch(source.url(model, file), part, file.size) { written ->
-                set(model, LocalSpeechModelStatus.Downloading(done + written, model.totalBytes))
-            }
-            done += file.size
-            set(model, LocalSpeechModelStatus.Verifying)
-            val digest = sha256(part)
-            if (!digest.equals(file.sha256, ignoreCase = true)) {
-                part.delete()
-                throw IOException("Checksum mismatch for ${file.path}")
-            }
-            if (!part.renameTo(target)) throw IOException("Cannot move ${file.path} into place")
+        if (needed > 0L) {
             set(model, LocalSpeechModelStatus.Downloading(done, model.totalBytes))
         }
-        File(dir, MARKER).writeText(model.revision)
+        for (file in model.files) {
+            val target = File(dir, file.path)
+            if (file.path in verified) continue
+            target.parentFile?.mkdirs()
+            val part = File(dir, file.path + PART)
+            val before = part.takeIf { it.isFile && it.length() <= file.size }?.length() ?: 0L
+            done -= before
+            if (before < file.size) {
+                fetch(source.url(model.repo, model.revision, file.path), part, file.size) { written ->
+                    val totalDone = (done + written).coerceIn(0L, model.totalBytes)
+                    set(model, LocalSpeechModelStatus.Downloading(totalDone, model.totalBytes))
+                }
+            }
+            done += file.size
+            pendingVerify += file
+        }
+
+        if (pendingVerify.isNotEmpty()) {
+            set(model, LocalSpeechModelStatus.Verifying)
+            for (file in pendingVerify) {
+                currentCoroutineContext().ensureActive()
+                val target = File(dir, file.path)
+                val part = File(dir, file.path + PART)
+                val digest = sha256(part)
+                if (!digest.equals(file.sha256, ignoreCase = true)) {
+                    part.delete()
+                    throw IOException("Checksum mismatch for ${file.path}")
+                }
+                if (target.exists()) target.delete()
+                if (!part.renameTo(target)) throw IOException("Cannot move ${file.path} into place")
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        marker.writeText(model.revision)
     }
 
     /** Appends to [part] until it holds [size] bytes; [onProgress] gets the bytes now on disk. */
@@ -150,7 +176,7 @@ internal class LocalSpeechModelStore(context: Context, private val scope: Corout
         val request = Request.Builder().url(url).apply {
             if (offset > 0) header("Range", "bytes=$offset-")
         }.build()
-        client.newCall(request).execute().use { response ->
+        client.newCall(request).consumeModelResponse { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${part.name.removeSuffix(PART)}")
             // A server that ignores Range sends the whole file again.
             val append = offset > 0 && response.code == 206
@@ -195,11 +221,12 @@ internal class LocalSpeechModelStore(context: Context, private val scope: Corout
     }
 }
 
-internal fun sha256(file: File): String {
+internal suspend fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
         val buffer = ByteArray(1024 * 1024)
         while (true) {
+            currentCoroutineContext().ensureActive()
             val read = input.read(buffer)
             if (read < 0) break
             digest.update(buffer, 0, read)

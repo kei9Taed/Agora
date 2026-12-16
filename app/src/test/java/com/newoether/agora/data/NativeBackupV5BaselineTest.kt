@@ -27,6 +27,10 @@ class NativeBackupV5BaselineTest {
             NativeBackupV5Baseline.openOrNull(baselineFile).use { baseline ->
                 requireNotNull(baseline)
                 assertTrue(baseline.canReuse("same", 1L))
+                assertFalse(baseline.canReuse("same", 1L, "new-settings"))
+                assertFalse(baseline.canReuse("changed", 2L))
+                assertFalse(baseline.canReuse("deleted", 2L))
+                assertTrue(baseline.canReuse("deleted", 2L, "settings-at-export"))
                 assertFalse(baseline.canReuse("changed", 3L))
                 assertFalse(baseline.canReuse("new", 4L))
                 val copiedMedia = mutableSetOf<String>()
@@ -203,8 +207,8 @@ class NativeBackupV5BaselineTest {
             val index = NativeConversationIndex(
                 listOf(
                     NativeConversationIndexEntry("same", 1L, NativeBackupFormat.conversationEntry("same"), listOf(MEDIA_ENTRY)),
-                    NativeConversationIndexEntry("changed", 2L, NativeBackupFormat.conversationEntry("changed")),
-                    NativeConversationIndexEntry("deleted", 2L, NativeBackupFormat.conversationEntry("deleted")),
+                    NativeConversationIndexEntry("changed", 2L, NativeBackupFormat.conversationEntry("changed"), missingMedia = true),
+                    NativeConversationIndexEntry("deleted", 2L, NativeBackupFormat.conversationEntry("deleted"), settingsDigest = "settings-at-export"),
                 ),
             )
             index.conversations.forEach { item -> writeEntry(output, item.entry, "payload-${item.id}") }
@@ -223,10 +227,16 @@ class NativeBackupV5BaselineTest {
 
     private companion object {
         const val MEDIA_ENTRY = "media/images/same.png"
-        // Shaped like a real export manifest, including keys the baseline does not read.
-        val MARKED_MANIFEST =
-            """{"agora_export_version":${NativeBackupFormat.CURRENT_VERSION},"app_version":"1.0","exported_at":"2026-09-27T05:14:46Z",""" +
-                """"categories":["conversations"],"has_api_keys":false,""" +
-                """"incremental_baseline":${NativeBackupFormat.INCREMENTAL_BASELINE_REVISION}}"""
+        // Exercise the production serializer with default encoding disabled. A hand-written
+        // marker would let all the reuse tests pass even if every actual export omitted it.
+        val MARKED_MANIFEST = Json.encodeToString(
+            DataExporter.ExportManifest(
+                version = NativeBackupFormat.CURRENT_VERSION,
+                appVersion = "1.0",
+                exportedAt = "2026-09-27T05:14:46Z",
+                categories = listOf("conversations"),
+                incrementalBaseline = NativeBackupFormat.INCREMENTAL_BASELINE_REVISION,
+            ),
+        )
     }
 }

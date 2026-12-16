@@ -74,6 +74,8 @@ data class MessageSegment(
     val toolState: String? = null,
     /** Bounded, display-only live output. The final model-facing result remains [toolResult]. */
     val toolProgress: String? = null,
+    /** Live completion of a long copy, 0..1. Display-only; cleared when the result settles. */
+    val toolProgressFraction: Float? = null,
     /** Resolved execution target for tool UI. Kept separate from lifecycle and output text. */
     val toolTarget: String? = null,
     /** Stable provider-supplied title. Internal protocol names remain in [toolName]. */
@@ -112,7 +114,7 @@ data class MessageSegment(
     /** Provider-native segments keep their own replay format, not client function results. */
     val isProviderHostedTool: Boolean
         get() = type == "tool" && when (toolName) {
-            "openai_search", "google_search", "code_execution" -> true
+            "openai_search", "deepseek_search", "google_search", "code_execution" -> true
             else -> false
         }
 }
@@ -214,6 +216,10 @@ data class ChatMessage(
     val preparedMarkdownBytes: Long = 0,
     /** Facts keyed by the exact file paths in [images], including API-only tool image rows. */
     val imageArtifacts: Map<String, ImageArtifact> = emptyMap(),
+    /** Request-only rendering of the nearest Compact snapshot or a subsequent user delta. */
+    val compactPlan: String? = null,
+    /** Provider projection only. Read through the current Plan permissions before rendering. */
+    val planSnapshotJson: String? = null,
 
 )
 

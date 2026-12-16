@@ -31,7 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -49,10 +49,12 @@ internal fun HtmlPreviewCodeContent(
     language: String?,
     eligible: Boolean,
     searching: Boolean,
+    headerTitle: String? = null,
+    onReload: (() -> Unit)? = null,
     source: @Composable () -> Unit,
 ) {
     if (!eligible) {
-        ChatCodeBlockHeader(language = language, code = code)
+        ChatCodeBlockHeader(language = language, code = code, displayTitle = headerTitle)
         source()
         return
     }
@@ -60,13 +62,13 @@ internal fun HtmlPreviewCodeContent(
     var fullScreen by remember(code) { mutableStateOf(false) }
     var revision by remember(code) { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val notify = LocalSnackbarMessage.current
     val export = rememberHtmlPreviewExport(code) {
-        notify(context.getString(R.string.html_preview_export_failed))
+        notify(resources.getString(R.string.html_preview_export_failed))
     }
     val showingPreview = preview && !searching
-    ChatCodeBlockHeader(language = language, code = code, showCopy = !showingPreview, actions = {
+    ChatCodeBlockHeader(language = language, code = code, showCopy = !showingPreview, displayTitle = headerTitle, actions = {
         ChatCodeBlockAction(
             icon = if (showingPreview) Icons.Rounded.Code else Icons.Rounded.PlayArrow,
             label = stringResource(if (showingPreview) R.string.html_preview_source else R.string.html_preview_run),
@@ -95,7 +97,7 @@ internal fun HtmlPreviewCodeContent(
                 if (showingPreview) AgoraDropdownMenuItem(
                     text = { Text(stringResource(R.string.html_preview_reload)) },
                     leadingIcon = { Icon(Icons.Rounded.Refresh, null, Modifier.size(24.dp)) },
-                    onClick = { menu = false; revision++ },
+                    onClick = { menu = false; onReload?.invoke(); revision++ },
                 )
                 AgoraDropdownMenuItem(
                     text = { Text(stringResource(R.string.html_preview_share)) },
@@ -122,11 +124,11 @@ internal fun HtmlPreviewCodeContent(
                 Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
                         ChatCodeBlockSurface(modifier = Modifier.weight(1f)) {
-                            ChatCodeBlockHeader(language = language, code = code, showCopy = false, actions = {
+                            ChatCodeBlockHeader(language = language, code = code, showCopy = false, displayTitle = headerTitle, actions = {
                                 ChatCodeBlockAction(
                                     icon = Icons.Rounded.Refresh,
                                     label = stringResource(R.string.html_preview_reload),
-                                    onClick = { revision++ },
+                                    onClick = { onReload?.invoke(); revision++ },
                                 )
                             }, trailingActions = {
                                 ChatCodeBlockAction(
