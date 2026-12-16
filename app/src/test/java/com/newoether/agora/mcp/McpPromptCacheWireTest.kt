@@ -1,6 +1,7 @@
 package com.newoether.agora.mcp
 
 import com.newoether.agora.api.LlmProvider
+import com.newoether.agora.api.OAuthTokenSource
 import com.newoether.agora.api.ProviderConfig
 import com.newoether.agora.api.StreamEvent
 import com.newoether.agora.api.ToolDefinition
@@ -8,6 +9,7 @@ import com.newoether.agora.api.ToolParameters
 import com.newoether.agora.api.anthropic.AnthropicProvider
 import com.newoether.agora.api.gemini.GeminiProvider
 import com.newoether.agora.api.ollama.OllamaProvider
+import com.newoether.agora.api.openai.ChatGptProvider
 import com.newoether.agora.api.openai.OpenAiProvider
 import com.newoether.agora.api.util.tokens.ContextCostModel
 import com.newoether.agora.api.util.tokens.CostModelContextEstimator
@@ -92,6 +94,60 @@ class McpPromptCacheWireTest {
     @Test
     fun openAiResponsesKeepsWirePrefixAcrossServerChangesAndDiscovery() =
         assertStableWire(Transport.RESPONSES)
+
+    @Test
+    fun chatGptAccountKeepsDeveloperPrefixAndConversationKeyAcrossToolRounds() =
+        assertStableWire(Transport.ACCOUNT)
+
+    @Test
+    fun chatGptAccountOmitsMissingOrUnsafeSessionHeadersWithoutDroppingCacheKey() {
+        val transport = Transport.ACCOUNT
+        RecordingServer(transport).use { server ->
+            val history = listOf(ChatMessage(id = "u", text = "hello", participant = Participant.USER))
+            for (id in listOf(null, "", "bad\r\nheader", "非 ASCII")) {
+                val config = ProviderConfig(
+                    apiKey = "", modelId = transport.model, baseUrl = server.baseUrl,
+                    systemPrompt = SYSTEM_PROMPT, maxContextWindow = 32_768,
+                    thinkingEnabled = false, promptCacheKey = CACHE_KEY, sessionId = id,
+                )
+                val bytes = capture(server, transport, config, history, expectedSession = null)
+                val body = Json.parseToJsonElement(bytes.decodeToString()).jsonObject
+                assertEquals(CACHE_KEY, body.getValue("prompt_cache_key").jsonPrimitive.content)
+            }
+        }
+    }
+
+    @Test
+    fun openAiAndCustomUseDeveloperPrefixOnBothTransportsAndRespectRelayOptOut() {
+        for (transport in listOf(Transport.CHAT, Transport.RESPONSES)) {
+            RecordingServer(transport).use { server ->
+                val relay = com.newoether.agora.api.openai.CustomOpenAiProvider("Relay", server.baseUrl)
+                val history = listOf(ChatMessage(id = "u", text = "hello", participant = Participant.USER))
+                for (provider in listOf(OpenAiProvider(), relay)) {
+                    val config = ProviderConfig(
+                        apiKey = "", modelId = if (provider === relay) "openai/gpt-6.3-astra" else "gpt-6.2",
+                        baseUrl = server.baseUrl, systemPrompt = SYSTEM_PROMPT, maxContextWindow = 32_768,
+                        thinkingEnabled = false, responsesApiEnabled = transport == Transport.RESPONSES,
+                        promptCacheKey = CACHE_KEY,
+                    )
+                    fun body(request: ProviderConfig) = Json.parseToJsonElement(
+                        capture(server, transport, request, history, provider).decodeToString(),
+                    ).jsonObject
+                    val enabled = body(config)
+                    val input = enabled.getValue(transport.historyField).jsonArray
+                    assertEquals("developer", input.first().jsonObject.getValue("role").jsonPrimitive.content)
+                    assertTrue(input.first().toString().contains(SYSTEM_PROMPT))
+                    assertFalse(enabled.containsKey("instructions"))
+                    assertEquals(CACHE_KEY, enabled.getValue("prompt_cache_key").jsonPrimitive.content)
+                    if (provider === relay) {
+                        val disabled = body(config.copy(promptCacheKey = null))
+                        assertFalse(disabled.containsKey("prompt_cache_key"))
+                        assertTrue(systemProjection(transport, disabled).contains(SYSTEM_PROMPT))
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun anthropicKeepsWirePrefixAndSelectedCacheTtlAcrossServerChangesAndDiscovery() {
@@ -216,6 +272,7 @@ class McpPromptCacheWireTest {
             thinkingEnabled = false,
             responsesApiEnabled = transport == Transport.RESPONSES,
             promptCacheKey = CACHE_KEY,
+            sessionId = CACHE_KEY,
             anthropicCacheEnabled = cacheEnabled,
             anthropicCacheTtl = ttl,
         )
@@ -318,17 +375,19 @@ class McpPromptCacheWireTest {
         transport: Transport,
         config: ProviderConfig,
         history: List<ChatMessage>,
+        provider: LlmProvider = transport.provider(),
+        expectedSession: String? = if (transport == Transport.ACCOUNT) CACHE_KEY else null,
     ): ByteArray {
         val definitions = mcp.definitions(context)
         assertEntryDefinitions(definitions)
         val events = runBlocking {
             withTimeout(5_000L) {
-                transport.provider().generateResponse(history, config.copy(tools = definitions)).toList()
+                provider.generateResponse(history, config.copy(tools = definitions)).toList()
             }
         }
         assertTrue("${transport.name}: $events", events.none { it is StreamEvent.Error })
         assertTrue(events.any { it is StreamEvent.TextChunk && it.text == "ok" })
-        return server.takeRequest()
+        return server.takeRequest(expectedSession)
     }
 
     private fun listServers(): String = runBlocking {
@@ -368,6 +427,7 @@ class McpPromptCacheWireTest {
     private fun assertWireDefinitions(transport: Transport, body: JsonObject) {
         val tools = body.getValue("tools").jsonArray
         val functions = when (transport) {
+            Transport.ACCOUNT -> tools.single().jsonObject.getValue("tools").jsonArray.map { it.jsonObject }
             Transport.GEMINI -> tools.single().jsonObject.getValue("function_declarations").jsonArray.map { it.jsonObject }
             Transport.CHAT, Transport.OLLAMA -> tools.map { it.jsonObject.getValue("function").jsonObject }
             else -> tools.map { it.jsonObject }
@@ -382,7 +442,7 @@ class McpPromptCacheWireTest {
 
     private fun assertCacheSettings(transport: Transport, body: JsonObject, ttl: String, enabled: Boolean) {
         when (transport) {
-            Transport.CHAT, Transport.RESPONSES ->
+            Transport.CHAT, Transport.RESPONSES, Transport.ACCOUNT ->
                 assertEquals(CACHE_KEY, body.getValue("prompt_cache_key").jsonPrimitive.content)
             Transport.ANTHROPIC -> if (enabled) {
                 val control = body.getValue("cache_control").jsonObject
@@ -400,7 +460,7 @@ class McpPromptCacheWireTest {
         val resultPayloads = when (transport) {
             Transport.CHAT -> history.filter { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" }
                 .map { it.jsonObject.getValue("content").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content }
-            Transport.RESPONSES -> history.filter {
+            Transport.RESPONSES, Transport.ACCOUNT -> history.filter {
                 it.jsonObject["type"]?.jsonPrimitive?.content == "function_call_output"
             }.map { it.jsonObject.getValue("output").jsonPrimitive.content }
             Transport.ANTHROPIC -> history.flatMap { it.jsonObject.getValue("content").jsonArray }
@@ -420,6 +480,12 @@ class McpPromptCacheWireTest {
     }
 
     private fun systemProjection(transport: Transport, body: JsonObject): String = when (transport) {
+        Transport.ACCOUNT -> {
+            assertFalse(body.containsKey("instructions"))
+            val first = body.getValue("input").jsonArray.first().jsonObject
+            assertEquals("developer", first.getValue("role").jsonPrimitive.content)
+            first.toString()
+        }
         Transport.ANTHROPIC -> body.getValue("system").toString()
         Transport.GEMINI -> body.getValue("systemInstruction").toString()
         else -> JsonArray(body.getValue(transport.historyField).jsonArray.filter {
@@ -488,12 +554,18 @@ class McpPromptCacheWireTest {
     private enum class Transport(val model: String, val historyField: String) {
         CHAT("gpt-4o", "messages"),
         RESPONSES("gpt-4o", "input"),
+        ACCOUNT("gpt-6.3-astra", "input"),
         ANTHROPIC("claude-3-5-sonnet-20240620", "messages"),
         GEMINI("gemini-2.5-flash", "contents"),
         OLLAMA("qwen3:8b", "messages");
 
         fun provider(): LlmProvider = when (this) {
             CHAT, RESPONSES -> OpenAiProvider()
+            ACCOUNT -> ChatGptProvider(object : OAuthTokenSource {
+                override val signedIn = true
+                override suspend fun accessToken() = "local-fixture"
+                override suspend fun onUnauthorized() = false
+            })
             ANTHROPIC -> AnthropicProvider()
             GEMINI -> GeminiProvider()
             OLLAMA -> OllamaProvider()
@@ -501,7 +573,7 @@ class McpPromptCacheWireTest {
 
         fun response(): String = when (this) {
             CHAT -> "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
-            RESPONSES -> "data: {\"type\":\"response.output_text.delta\",\"sequence_number\":1,\"delta\":\"ok\"}\n\n" +
+            RESPONSES, ACCOUNT -> "data: {\"type\":\"response.output_text.delta\",\"sequence_number\":1,\"delta\":\"ok\"}\n\n" +
                 "data: {\"type\":\"response.completed\",\"sequence_number\":2,\"response\":{\"status\":\"completed\"}}\n\n"
             ANTHROPIC -> listOf(
                 "{\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}",
@@ -517,12 +589,12 @@ class McpPromptCacheWireTest {
 
     private class RecordingServer(transport: Transport) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        private val requests = LinkedBlockingQueue<ByteArray>()
+        private val requests = LinkedBlockingQueue<Pair<String?, ByteArray>>()
         val baseUrl = "http://127.0.0.1:${server.address.port}/v1"
 
         init {
             server.createContext("/") { exchange ->
-                requests.add(exchange.requestBody.use { it.readBytes() })
+                requests.add(exchange.requestHeaders.getFirst("session-id") to exchange.requestBody.use { it.readBytes() })
                 val bytes = transport.response().toByteArray()
                 exchange.responseHeaders.add("Content-Type", if (transport == Transport.OLLAMA) "application/x-ndjson" else "text/event-stream")
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
@@ -531,7 +603,11 @@ class McpPromptCacheWireTest {
             server.start()
         }
 
-        fun takeRequest(): ByteArray = checkNotNull(requests.poll(1, TimeUnit.SECONDS))
+        fun takeRequest(expectedSession: String?): ByteArray {
+            val (session, body) = checkNotNull(requests.poll(1, TimeUnit.SECONDS))
+            assertEquals("session-id", expectedSession, session)
+            return body
+        }
         override fun close() = server.stop(0)
     }
 

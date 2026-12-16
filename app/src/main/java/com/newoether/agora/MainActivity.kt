@@ -57,7 +57,6 @@ import com.newoether.agora.ui.common.AgoraSnackbar
 import com.newoether.agora.ui.common.LocalSnackbarMessage
 import com.newoether.agora.ui.theme.AgoraTheme
 import com.newoether.agora.util.snackbarTimeoutMillis
-import com.newoether.agora.util.withAppLocale
 import com.newoether.agora.viewmodel.ChatViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -75,13 +74,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SCREENSHOT_DESTINATION = "com.newoether.agora.extra.SCREENSHOT_DESTINATION"
     }
 
-    override fun attachBaseContext(newBase: Context) {
-        val langCode = kotlinx.coroutines.runBlocking {
-            SettingsManager(newBase).appLanguage.first()
-        }
-        com.newoether.agora.util.appLocaleFor(langCode)?.let { java.util.Locale.setDefault(it) }
-        super.attachBaseContext(newBase.withAppLocale(langCode))
-    }
+    private val language = ActivityLanguage()
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(language.attach(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -103,6 +98,11 @@ class MainActivity : ComponentActivity() {
         val settingsManager = SettingsManager(applicationContext)
         val agoraApplication = application as AgoraApplication
         lifecycleScope.launch {
+            if (language.needsReattach(settingsManager.appLanguage)) {
+                // Reattach under the splash before creating the chat or running startup work.
+                recreate()
+                return@launch
+            }
             val databaseStartupState = agoraApplication.awaitDatabaseStartup()
             val needsErrorDialog = databaseStartupState is DatabaseStartupState.Blocked
             withContext(Dispatchers.IO) {
@@ -442,14 +442,16 @@ fun MainNavigation(
     var snackbarVersion by snackbarVersionState
     val accessibilityManager = LocalAccessibilityManager.current
     var chatSnackbarOffset by remember { mutableStateOf(0.dp) }
+    // The Remote conversation reports its composer height through the same effect as chat;
+    // other Remote pages keep the nav-bar-inset-only placement (null resets on leave).
+    var remoteSnackbarOffset by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // Full-screen media and text viewers, Settings, Tasks and Remote sit at the bottom (nav-bar
-    // inset only), like the Settings pages; in chat the snackbar floats above the bottom bar. The
-    // animateDpAsState below turns the change into a rise/fall animation.
-    val targetSnackbarPadding = if (showSettings || mediaPreviewTarget != null || textPreviewOpen || showTasks || showRemote) {
-        navBarPadding
-    } else {
-        chatSnackbarOffset
+    // Full-screen viewers, Settings and Tasks sit at the bottom (nav-bar inset only);
+    // chat and the Remote conversation float the snackbar above their bottom bar.
+    val targetSnackbarPadding = when {
+        showSettings || mediaPreviewTarget != null || textPreviewOpen || showTasks -> navBarPadding
+        showRemote -> remoteSnackbarOffset ?: navBarPadding
+        else -> chatSnackbarOffset
     }
     val snackbarBottomPadding by animateDpAsState(
         targetValue = targetSnackbarPadding,
@@ -609,6 +611,7 @@ fun MainNavigation(
                     onExitFinished = { topLevelPresentation.release(TopLevelPresentation.REMOTE) },
                     onMessage = viewModel::emitSnackbar,
                     onMediaClick = openMediaPreview,
+                    onSnackbarOffsetChanged = { remoteSnackbarOffset = it },
                 )
             }
 

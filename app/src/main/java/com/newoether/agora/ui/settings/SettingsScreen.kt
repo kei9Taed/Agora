@@ -81,21 +81,21 @@ fun SettingsGroup(
         SettingsGroupLabel(title)
         Column(modifier = Modifier.fillMaxWidth()) {
             items.forEachIndexed { index, item ->
-                if (index > 0) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                val shape = settingsGroupRowShape(index, items.size)
-                Surface(
-                    shape = shape,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    item()
-                }
+                SettingsGroupRow(index, items.size, item)
             }
         }
     }
+}
+
+@Composable
+internal fun SettingsGroupRow(index: Int, count: Int, content: @Composable () -> Unit) {
+    Surface(
+        shape = settingsGroupRowShape(index, count),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth().padding(top = if (index > 0) 2.dp else 0.dp),
+        content = content,
+    )
 }
 
 /** Group heading above a list of [SettingsGroup] rows. */
@@ -152,6 +152,7 @@ fun SettingsItem(
     leadingSpacing: Dp = 16.dp,
     startPadding: Dp = 16.dp,
     endPadding: Dp = 16.dp,
+    bottomPadding: Dp? = null,
 ) {
     val verticalPadding = if (supportingContent == null) 12.dp else 16.dp
     Row(
@@ -161,7 +162,7 @@ fun SettingsItem(
                 start = startPadding,
                 end = endPadding,
                 top = verticalPadding,
-                bottom = verticalPadding,
+                bottom = bottomPadding ?: verticalPadding,
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {

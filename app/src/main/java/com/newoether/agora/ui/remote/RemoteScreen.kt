@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +52,7 @@ import com.newoether.agora.ui.chat.ChatDeleteConfirmDialog
 import com.newoether.agora.ui.chat.ChatDeleteDialogPhase
 import com.newoether.agora.ui.chat.DrawerConversationIndicator
 import com.newoether.agora.ui.chat.resolveDrawerConversationIndicator
+import com.newoether.agora.ui.components.InfoDialog
 import com.newoether.agora.ui.motion.MotionAwareCircularProgressIndicator
 import com.newoether.agora.ui.motion.MotionAwareLinearProgressIndicator
 import com.newoether.agora.ui.common.LocalAgoraHaptics
@@ -67,6 +69,7 @@ internal fun RemoteOverlay(
     onExitFinished: () -> Unit,
     onMessage: (String, String?, (() -> Unit)?) -> Unit,
     onMediaClick: (List<String>, Int) -> Unit,
+    onSnackbarOffsetChanged: (androidx.compose.ui.unit.Dp?) -> Unit = {},
 ) {
     val messageContext by rememberUpdatedState(LocalContext.current)
     val context = LocalContext.current.applicationContext
@@ -75,7 +78,9 @@ internal fun RemoteOverlay(
         RemoteViewModel(RemoteConnectionStore(File(context.noBackupFilesDir, "remote-connections.json")),
             com.newoether.agora.tool.ToolImageStore(context, imageDirectory, prepareForModel = false),
             com.newoether.agora.remote.RemoteImageCache(imageDirectory),
-            attachmentStore = com.newoether.agora.remote.RemoteAttachmentStore(context))
+            attachmentStore = com.newoether.agora.remote.RemoteAttachmentStore(context),
+            modelCatalogStore = com.newoether.agora.remote.RemoteModelCatalogStore(
+                File(context.noBackupFilesDir, "remote-model-catalogs.json")))
     }
     val messageHandler by rememberUpdatedState(onMessage)
     LaunchedEffect(remote, visible) {
@@ -99,14 +104,15 @@ internal fun RemoteOverlay(
     SettingsOverlayHost(visible, onDismiss, onExitFinished = onExitFinished) {
         val hapticsEnabled by settings.hapticsEnabled.collectAsState(initial = false)
         CompositionLocalProvider(LocalAgoraHaptics provides rememberAgoraHaptics(hapticsEnabled && hapticsActive)) {
-            RemoteScreen(remote, settings, visible, onDismiss, onMediaClick)
+            RemoteScreen(remote, settings, visible, onDismiss, onMediaClick, onSnackbarOffsetChanged)
         }
     }
 }
 
 @Composable
 internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, active: Boolean, onBack: () -> Unit,
-    onMediaClick: (List<String>, Int) -> Unit) {
+    onMediaClick: (List<String>, Int) -> Unit,
+    onSnackbarOffsetChanged: (androidx.compose.ui.unit.Dp?) -> Unit = {}) {
     val state by vm.state.collectAsState()
     val focus = LocalFocusManager.current
     var forward by remember { mutableStateOf(true) }
@@ -133,7 +139,7 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
         val displayed = if (current) state else retained
         when {
             page.third != null -> RemoteAddDevice(displayed, vm, active && current, back) { forward = false; focus.clearFocus() }
-            page.second != null -> RemoteConversation(displayed, vm, settings, active && current, back, onMediaClick)
+            page.second != null -> RemoteConversation(displayed, vm, settings, active && current, back, onMediaClick, onSnackbarOffsetChanged)
             page.first != null -> {
                 var showUsage by remember(displayed.deviceId, displayed.confirmationPath) { mutableStateOf(false) }
                 if (showUsage && current && active) RemoteUsageSheet(vm) { showUsage = false }
@@ -145,6 +151,9 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                     ) { listState = rememberSettingsLazyListState() }
                 }
                 val visibleRows = remember { mutableStateMapOf<String, Boolean>() }
+                // Remember the previous catalog size so a cold tab can sketch the same number of skeleton rows.
+                var lastSessionRowCount by remember(displayed.deviceId) { mutableStateOf(0) }
+                SideEffect { if (displayed.sessions.isNotEmpty()) lastSessionRowCount = displayed.sessions.size }
                 LaunchedEffect(current, active, displayed.deviceId, displayed.sessions) {
                     if (!current || !active) return@LaunchedEffect
                     snapshotFlow { displayed.sessions.map { it.id }.filter { visibleRows[it] == true } }
@@ -165,7 +174,7 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                     contentBottomPadding = 104.dp,
                     refreshing = pulled && displayed.loading,
                     // Always present so admission changes never rebuild the list (and its open menus).
-                    onRefresh = { if (current && active && !displayed.controlling) { pulled = true; vm.refresh() } },
+                    onRefresh = { if (current && active && !displayed.controlling) { pulled = true; vm.refreshNow() } },
                     title = displayed.devices.firstOrNull { it.id == displayed.deviceId }?.name
                         ?.ifBlank { null } ?: stringResource(R.string.remote_device), onBack = back,
                     actions = {
@@ -198,21 +207,24 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                         SettingsGroup(
                             title = stringResource(R.string.remote_sessions),
                             items = buildList {
-                                if (shown.sessions.isEmpty()) add {
+                                if (shown.sessions.isEmpty() && shown.loading) {
+                                    // Skeleton rows with real-row geometry; data swaps in without a height jump.
+                                    repeat(remoteSessionSkeletonCount(lastSessionRowCount)) { index ->
+                                        add { RemoteSessionSkeletonRow(index) }
+                                    }
+                                } else if (shown.sessions.isEmpty()) add {
                                     SettingsItem(
                                         modifier = Modifier.heightIn(min = 64.dp),
                                         headlineContent = {
-                                            Text(stringResource(if (shown.loading) R.string.loading_label else R.string.remote_empty),
+                                            Text(stringResource(R.string.remote_empty),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         },
-                                        supportingContent = if (shown.loading) null else ({
+                                        supportingContent = {
                                             Text(stringResource(R.string.remote_empty_hint),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                                        }),
+                                        },
                                         leadingContent = {
-                                            if (shown.loading) MotionAwareCircularProgressIndicator(
-                                                modifier = Modifier.size(20.dp), strokeWidth = 2.dp,
-                                            ) else Icon(Icons.Rounded.Devices, null,
+                                            Icon(Icons.Rounded.Devices, null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                                         },
                                     )
@@ -224,14 +236,15 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                                             var action by remember { mutableStateOf<String?>(null) }
                                             val actionsEnabled = current && active && !displayed.controlling
                                             val capabilities = displayed.capabilitiesFor(session)
-                                            LaunchedEffect(capabilities.rename, capabilities.archive) {
-                                                if (!capabilities.rename && !capabilities.archive) showMenu = false
+                                            val hasInfo = displayed.selectedAdapter.id == "codex-desktop"
+                                            LaunchedEffect(hasInfo, capabilities.rename, capabilities.archive) {
+                                                if (!hasInfo && !capabilities.rename && !capabilities.archive) showMenu = false
                                                 if ((action == "rename" && !capabilities.rename) ||
                                                     (action == "archive" && !capabilities.archive)) action = null
                                             }
                                             DisposableEffect(session.id) { onDispose { visibleRows.remove(session.id) } }
                                             SettingsItem(
-                                                modifier = Modifier.onGloballyPositioned { coordinates ->
+                                                modifier = Modifier.testTag("remote-session-row").onGloballyPositioned { coordinates ->
                                                     val bounds = coordinates.boundsInWindow()
                                                     val shown = bounds.width > 0 && bounds.height > 0
                                                     if (shown) visibleRows[session.id] = true else visibleRows.remove(session.id)
@@ -243,13 +256,14 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                                                     maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                                 leadingContent = { Icon(Icons.Rounded.ChatBubbleOutline, null) },
                                                 trailingContent = {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    // Fixed-height action area: rows keep one height with or without a menu button.
+                                                    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                                                         RemoteSessionIndicator(resolveDrawerConversationIndicator(
                                                             isGenerating = displayed.sessionStatuses[displayed.sessionKey(session.id)]?.status == "active",
                                                             isSelected = false,
                                                             hasUnreadGeneration = displayed.hasUnreadGeneration(session.id),
                                                         ))
-                                                        if (capabilities.rename || capabilities.archive) Box {
+                                                        if (hasInfo || capabilities.rename || capabilities.archive) Box {
                                                             IconButton(onClick = { showMenu = true }, enabled = current && active) {
                                                                 Icon(Icons.Rounded.MoreVert, stringResource(R.string.more))
                                                             }
@@ -258,6 +272,11 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                                                                 tonalElevation = 16.dp,
                                                                 expanded = showMenu, onDismissRequest = { showMenu = false },
                                                             ) {
+                                                                if (hasInfo) AgoraDropdownMenuItem(
+                                                                    text = { Text(stringResource(R.string.info)) },
+                                                                    leadingIcon = { Icon(Icons.Rounded.Info, null) },
+                                                                    onClick = { showMenu = false; action = "info" },
+                                                                )
                                                                 if (capabilities.rename) AgoraDropdownMenuItem(
                                                                     text = { Text(stringResource(R.string.rename)) },
                                                                     leadingIcon = { Icon(Icons.Rounded.Edit, null) },
@@ -275,6 +294,7 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
                                                     }
                                                 },
                                             )
+                                            if (action == "info") RemoteSessionInfoDialog(session) { action = null }
                                             if (action == "rename") ChatRenameDialog(
                                                 initialName = session.title,
                                                 initialDisplayName = session.displayTitle(stringResource(R.string.new_chat)),
@@ -318,6 +338,19 @@ internal fun RemoteScreen(vm: RemoteViewModel, settings: SettingsRepository, act
     }
 }
 
+@Composable
+private fun RemoteSessionInfoDialog(session: RemoteSession, dismiss: () -> Unit) {
+    InfoDialog(
+        title = stringResource(R.string.info),
+        lines = buildList {
+            add(session.displayTitle(stringResource(R.string.new_chat)))
+            session.displayDirectory().takeIf { it.isNotBlank() }?.let { add(it) }
+        },
+        onDismiss = dismiss,
+        selectable = true,
+    )
+}
+
 /** One rendered session list; the fading-out frame keeps its own source's rows. */
 private data class RemoteSessionListFrame(
     val adapterId: String,
@@ -325,6 +358,42 @@ private data class RemoteSessionListFrame(
     val loading: Boolean,
 ) {
     val phase: Int get() = when { sessions.isNotEmpty() -> 2; loading -> 1; else -> 0 }
+}
+
+/**
+ * Skeleton rows for a cold catalog load. Six approximate one screenful; when the previous render
+ * is known, match it so the list the data replaces barely changes height.
+ */
+internal fun remoteSessionSkeletonCount(lastRowCount: Int): Int =
+    if (lastRowCount <= 0) 6 else lastRowCount.coerceAtMost(8)
+
+private val skeletonTitleFractions = listOf(0.66f, 0.5f, 0.74f, 0.58f)
+private val skeletonDirectoryFractions = listOf(0.42f, 0.3f, 0.5f, 0.36f)
+
+/**
+ * One placeholder session row. Each text slot reserves the exact line box of the real row with an
+ * invisible nbsp Text under the inherited slot style, and the 48 dp action area matches the
+ * stabilized trailing row, so real data swaps in without moving the layout.
+ */
+@Composable
+private fun RemoteSessionSkeletonRow(index: Int) {
+    SettingsItem(
+        modifier = Modifier.testTag("remote-session-skeleton"),
+        headlineContent = {
+            Box(Modifier.fillMaxWidth(), Alignment.CenterStart) {
+                Text("\u00A0")
+                ShimmerCapsule(skeletonTitleFractions[index % 4], 16.dp)
+            }
+        },
+        supportingContent = {
+            Box(Modifier.fillMaxWidth(), Alignment.CenterStart) {
+                Text("\u00A0")
+                ShimmerCapsule(skeletonDirectoryFractions[index % 4], 12.dp)
+            }
+        },
+        leadingContent = { Icon(Icons.Rounded.ChatBubbleOutline, null) },
+        trailingContent = { Box(Modifier.width(18.dp).heightIn(min = 48.dp)) },
+    )
 }
 
 /** Exact original drawer indicator sizes, priority, color and fade timing. */

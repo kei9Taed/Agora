@@ -723,6 +723,7 @@ internal class RequestBuilderFixture(
         every { settings.askUserEnabled } returns MutableStateFlow(true)
         every { settings.askUserTimeoutMinutes } returns MutableStateFlow(5)
         every { settings.todoEnabled } returns MutableStateFlow(true)
+        stubPlan()
         every { settings.subagentToolsEnabled } returns MutableStateFlow(true)
         every { settings.subagentDeleteEnabled } returns MutableStateFlow(false)
         every { settings.localLowContextModeEnabled } returns MutableStateFlow(false)
@@ -772,7 +773,6 @@ internal class RequestBuilderFixture(
         coEvery { settings.awaitInitialLoad() } returns Unit
         every { appContext.getString(R.string.new_chat) } returns "New chat"
         every { settings.resolveActiveKey(any()) } returns "key"
-
         coEvery { providerRegistry.awaitInitialSync() } returns Unit
         every { providerRegistry.canonicalModelId(any()) } answers { firstArg() }
         every { providerRegistry.providerForModel(any()) } returns providerName

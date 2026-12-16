@@ -37,6 +37,7 @@ import com.newoether.agora.R
 import com.newoether.agora.TopLevelPresentation
 import com.newoether.agora.api.DebugProvider
 import com.newoether.agora.data.forDisplay
+import com.newoether.agora.util.Constants
 import com.newoether.agora.util.gradientBlur
 import com.newoether.agora.ui.chat.message.MarkdownAudioOverlayHost
 import com.newoether.agora.ui.chat.message.chatMediaGallery
@@ -129,6 +130,7 @@ fun ChatApp(
     val enabledModels by viewModel.settings.enabledModels.collectAsState()
     val developerOptionsEnabled by viewModel.settings.developerOptionsEnabled.collectAsState()
     val debugModelEnabled by viewModel.settings.debugModelEnabled.collectAsState()
+    val voicePhaseLabelEnabled by viewModel.settings.voicePhaseLabelEnabled.collectAsState()
     val modelAliases by viewModel.settings.modelAliases.collectAsState()
     val modelProviderNames by viewModel.settings.modelProviderNames.collectAsState()
     val chatEnabledModels = validChatModels(
@@ -255,6 +257,8 @@ fun ChatApp(
         density = density,
     )
     val listState = scrollCoordinator.listState
+    val navigation = remember(currentConversationId) { MessageNavigation() }
+    val showRail by viewModel.settings.messageNavigation.collectAsState()
     ScreenshotInitialScrollEffect(initialScrollToTop, currentConversationId, loadedMessagesConversationId, listState)
     val absoluteBottomScrollPhase = scrollCoordinator.absoluteBottomScrollPhase
     val isNearAbsoluteBottom = scrollCoordinator.isNearAbsoluteBottom
@@ -291,7 +295,8 @@ fun ChatApp(
     val composer = com.newoether.agora.ui.chat.bottombar.rememberChatComposerState(
         sandboxEnabled = { viewModel.sandboxAttachmentReady },
         isSandboxFlavor = viewModel.isSandboxFlavor,
-        attachmentMode = { viewModel.settings.attachmentMode.value },
+        attachmentMode = { if (viewModel.settings.attachmentModes.value.file) Constants.ATTACHMENT_MODE_SANDBOX_LINK
+            else Constants.ATTACHMENT_MODE_INLINE },
     )
     val inputFocusRequester = remember { FocusRequester() }
     var showLaunchContent by remember { mutableStateOf(false) }
@@ -438,6 +443,7 @@ fun ChatApp(
                         viewModel = viewModel,
                         dialogState = dialogState,
                         conversationInteraction = conversationInteraction,
+                        onNavigationClick = { navigation.indexOpen = true },
                         conversations = displayConversations,
                         totalTokens = contextUsage.estimatedTokenCount,
                         contextTokenBudget = contextUsage.tokenBudget,
@@ -460,9 +466,7 @@ fun ChatApp(
                 }
             ) { padding -> Box(modifier = Modifier.fillMaxSize()) {
                     val topBarH = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp
-                    val pivotY =
-                        ((windowHeightDp + topBarH.value / 2f - bottomBarHeight.value) / 2f)
-                            .coerceAtLeast(0f) / windowHeightDp
+                    val pivotY = chatContentPivotY(windowHeightDp, topBarH, bottomBarHeight)
                     AnimatedContent(
                         targetState = Pair(isNewChatMode, showLaunchContent),
                         transitionSpec = {
@@ -514,12 +518,12 @@ fun ChatApp(
                                 isSwitching = isSwitching,
                                 streamingMessage = generationSnapshot.streamingMessage?.forDisplay(customProviders),
                                 streamingAutoFollowEnabled =
-                                    streamingFollowAvailability.enabled && stickToBottom,
+                                    streamingFollowAvailability.enabled && stickToBottom && !navigation.seeking,
                                 streamingAutoFollowPaused =
                                     streamingFollowAvailability.paused,
                                 streamingTailWithinAttachThreshold =
                                     isWithinAbsoluteBottomAttachThreshold,
-                                programmaticScrollActive =
+                                programmaticScrollActive = navigation.seeking ||
                                     animatedScrollRequest?.conversationId ==
                                         currentConversationId,
                                 streamingTailController = streamingTailController,
@@ -583,6 +587,7 @@ fun ChatApp(
                                 onSearchMatchDistance =
                                     conversationInteraction::recordSearchMatchDistance,
                                 onSearchTurnsChanged = conversationInteraction::recordSearchTurns,
+                                navigation = navigation,
                                 selectionMode = shareSelectionActive,
                                 selectedMessageIds = selectedShareMessageIds,
                                 onToggleMessageSelection = { messageId ->
@@ -627,20 +632,16 @@ fun ChatApp(
                     val regenerationScrollActive =
                         regenerationTransition?.conversationId == currentConversationId &&
                             regenerationTransition?.scrollFinished == false
-                    val showButton by rememberAbsoluteBottomButtonVisible(
-                        conversationId = currentConversationId,
-                        loadedMessagesConversationId = loadedMessagesConversationId,
-                        isNewChatMode = isNewChatMode,
-                        isSwitching = isSwitching,
-                        shareSelectionActive = shareSelectionActive,
-                        isNearAbsoluteBottom = isNearAbsoluteBottom,
-                        absoluteBottomScrollPhase = absoluteBottomScrollPhase,
-                        listState = listState,
-                        streamingTailController = streamingTailController,
-                        regenerationScrollActive = regenerationScrollActive,
-                        imeBottomAnchorActive = imeBottomAnchorState.active,
+                    val showButton by scrollCoordinator.bottomButtonVisible(
+                        currentConversationId, loadedMessagesConversationId, isNewChatMode,
+                        isSwitching, shareSelectionActive, regenerationScrollActive,
                     )
-                    ChatBottomScrollButton(showButton, bottomBarHeight + interactionBarHeight) {
+                    MessageNavigator(
+                        navigation, scrollCoordinator, showRail,
+                        isSwitching || isNewChatMode || shareSelectionActive || conversationSearchActive,
+                        bottomBarHeight + interactionBarHeight, messageHydration.observeMessage,
+                    )
+                    ChatBottomScrollButton(showButton && !navigation.visible, bottomBarHeight + interactionBarHeight) {
                         scrollCoordinator.requestAbsoluteBottomScroll()
                     }
 
@@ -684,6 +685,7 @@ fun ChatApp(
                 extraBackdrop = {
                     LoopStatusBackdrop(loop = currentLoop, isRunning = currentConversationId in runningLoopIds, onStop = { viewModel.stopCurrentLoop() })
                 },
+                voicePhaseLabelEnabled = voicePhaseLabelEnabled,
             ) { attachmentIngress, voiceChatEntry ->
                 ChatBottomBar(
                         submissionController = viewModel.conversationComposerSubmission,

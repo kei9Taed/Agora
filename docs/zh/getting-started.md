@@ -1,15 +1,15 @@
 # 快速开始
 
-Agora 是 Android BYOK 客户端：你需要自行配置模型提供商、凭据和模型。
+Agora 支持 Android 8.0 及更高版本。首次使用时可选择在线提供商或本地模型。
 
 ## 安装
 
-可从 F-Droid、Google Play 或 GitHub Releases 安装。不同分发渠道的功能可能不同；集成 Alpine 沙盒只在 F-Droid 构建中提供。
+可从 F-Droid、Google Play 或 GitHub Releases 安装。Google Play 和 F-Droid 版均提供可选的[本地 Linux 沙箱](sandbox.md)。
 
 ## 首次配置
 
 1. 打开对话抽屉并进入**设置**。
-2. 打开**提供商**，选择提供商并填写 API Key 与可选 Base URL。
+2. 打开**提供商**。可以登录 **ChatGPT Account** 或 **DeepSeek Account**，填写 API 提供商的凭据，或[配置本地模型](local-model.md)。欢迎页也支持账号登录。
 3. 打开**模型**，同步提供商模型并启用需要的模型。
 4. 回到对话，在底栏选择模型。
 5. 发送消息。

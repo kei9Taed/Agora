@@ -8,6 +8,10 @@ Conversations, message trees, tasks, loops, memories, prompts, attachments, and 
 
 Deleting app data or uninstalling the app removes app-managed data unless Android backup or an exported archive preserves it.
 
+## Linux sandbox and shared storage
+
+Installing the optional sandbox downloads a Linux filesystem. Package managers contact their configured repositories. Selected files can be copied into the sandbox without all-files access. If you enable shared storage and grant Android permission, commands can read, change and delete files under `/mnt/shared`. Command output can go to the configured model and networked commands can send files elsewhere. Disable the mount in sandbox settings or revoke the permission in Android settings.
+
 ## When data leaves the device
 
 Only features you use create their corresponding traffic:
@@ -16,6 +20,8 @@ Only features you use create their corresponding traffic:
 - web queries go to the selected search provider
 - MCP calls go to enabled MCP servers
 - Conch or SSH operations go to configured devices
+- Remote sends requests, answers and selected uploads to the configured Filo computer and receives history and requested images
+- OpenAI and ChatGPT Account receive the conversation ID as a prompt cache key. Custom OpenAI endpoints receive it when caching is enabled
 - update checks retrieve release metadata at app startup, at most once per day
 - the optional rating form sends only the rating, name, email, and comment you submit to `https://newoether.com/api/rating`
 - after a crash, one report is stored locally; on next launch you may explicitly send its stack trace, app/Android version, device manufacturer/model, timestamp, and bounded diagnostic tags to `https://newoether.com/crash`

@@ -26,7 +26,7 @@ test("sandbox paste threshold is inclusive and disabled mode preserves native te
 function fixture(fetch) {
   const downloads = [], revoked = [];
   const context = vm.createContext({
-    File, fetch, AbortController, URLSearchParams,
+    File, fetch, AbortController, URLSearchParams, clearTimeout,
     URL: { createObjectURL(file) { downloads.push(file); return "blob:recovery"; },
       revokeObjectURL(url) { revoked.push(url); } },
     document: { createElement() { return { click() {} }; } },
@@ -210,5 +210,55 @@ test("sandbox-disabled picker and clipboard preserve ordinary image upload routi
   assert.equal(prevented, false);
   assert.equal(requests.length, 2);
   assert.ok(requests.every(request => request.url.includes("type=image")));
+  assert.equal(f.current().pendingPastes.length, 0);
+});
+
+test("recompact supersedes a terminal cache entry but late delta cannot revive it", () => {
+  const f = fixture();
+  const frame = (type, status) => f.run(`receive({ type:"${type}", conversationId:"owner", seq:1,
+    message:{ id:"c", compact:true, status:"${status}" } }, 120)`);
+  frame("payload", "SUCCESS");
+  frame("streaming", "SENDING");
+  assert.equal(f.current().streaming.status, "SENDING");
+  frame("payload", "STOPPED");
+  f.run('receive({type:"streaming_patch",conversationId:"owner",seq:1,messageId:"c",patch:{o:{status:{v:"THINKING"}}}},120)');
+  assert.equal(f.current().streaming, null);
+  assert.equal(f.current().bodies.get("c").status, "STOPPED");
+});
+
+test("same-name files keep independent placeholders across either acknowledgement order", async () => {
+  let finish;
+  const f = fixture(() => new Promise(resolve => { finish = () => resolve({ ok: true }); }));
+  f.context.files = [new File(["a"], "same.txt"), new File(["b"], "same.txt")];
+  f.run("sync.retainSandboxFiles(files)");
+  const first = f.current().pendingPastes[0].localId;
+  const ack = id => f.run(`receive({ type:"composer", seq:1, phase:"IDLE", sandboxAttachments:true,
+    conversationId:"owner", attachments:[{id:"${id}"}] },120)`);
+  ack(first);
+  finish();
+  await f.settle();
+  const second = f.current().pendingPastes[0].localId;
+  assert.notEqual(first, second);
+  assert.equal(f.current().admitted.length, 0);
+  finish();
+  await f.settle();
+  assert.equal(f.current().admitted[0].localId, second);
+  ack(second);
+  assert.equal(f.current().admitted.length, 0);
+});
+
+test("logout drops prior list, context and recovery copies even if an upload finishes late", async () => {
+  let finish;
+  const f = fixture(() => new Promise(resolve => { finish = resolve; }));
+  f.run('update({openId:null, conversations:[{title:"old"}], context:{tokens:17}}); sync.pasteText("x".repeat(8000))');
+  assert.equal(f.current().pendingPastes.length, 1);
+  f.run("sync.stop()");
+  assert.equal(f.current().conversations.length, 0);
+  assert.equal(f.current().context, null);
+  assert.equal(f.current().pendingPastes.length, 0);
+  f.run('update({connected:true,connectionId:"new"})');
+  finish({ok:true});
+  await f.settle();
+  assert.equal(f.current().admitted.length, 0);
   assert.equal(f.current().pendingPastes.length, 0);
 });
